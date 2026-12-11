@@ -1,3 +1,4 @@
+import { t } from './i18n.svelte';
 // English prompts from the pinned EthStaker release. Only structured steps reach the DOM.
 export type KeyStep = 'online' | 'password' | 'confirmPassword' | 'withdrawal' | 'backup' | 'verify' | 'clipboard' | 'enter' | 'finish';
 const prompts: [string, KeyStep][] = [
@@ -17,7 +18,7 @@ export function generationPrompt(buffer: string): { step: KeyStep; words: string
   // ConPTY can wrap long lines, including the recovery words.
   const normalized = text.replace(/\s+/g, ' ');
   if (normalized.includes('Please enter the optional withdrawal address')) {
-    throw new Error('출금 주소의 대소문자 체크섬이 올바르지 않습니다. 지갑에서 체크섬 주소를 복사해 다시 입력하세요.');
+    throw new Error(t("출금 주소의 대소문자 체크섬이 올바르지 않습니다. 지갑에서 체크섬 주소를 복사해 다시 입력하세요."));
   }
   for (const [marker, step] of prompts) {
     if (!normalized.includes(marker)) continue;
@@ -26,7 +27,7 @@ export function generationPrompt(buffer: string): { step: KeyStep; words: string
       const before = normalized.split(marker)[0].trimEnd();
       words = before.split(' ').slice(-24);
       if (words.length !== 24 || words.some(word => !/^[a-z]+$/.test(word)))
-        throw new Error('복구 문구 24개를 읽을 수 없어 키 생성을 중단했습니다.');
+        throw new Error(t("복구 문구 24개를 읽을 수 없어 키 생성을 중단했습니다."));
     }
     return { step, words, retry: normalized.includes('[Error]') };
   }

@@ -19,6 +19,8 @@ pub struct Controls {
     tray_busy: AtomicBool,
     tray_available: AtomicBool,
     tray: Mutex<Option<TrayIcon>>,
+    menu_items: Mutex<Vec<MenuItem<tauri::Wry>>>,
+    english: AtomicBool,
     // Keep the stopped profile locked until the desktop process actually exits.
     idle_lock: Mutex<Option<std::fs::File>>,
 }
@@ -44,14 +46,74 @@ fn status(state: &Desktop) -> RuntimeControls {
 pub fn get_runtime_controls(state: State<'_, Desktop>) -> RuntimeControls {
     status(&state)
 }
+const TRAY_ITEMS: [(&str, &str, &str); 4] = [
+    ("lollipop.show", "Lollipop 열기", "Open Lollipop"),
+    ("lollipop.start", "노드 일괄 시작", "Start node group"),
+    ("lollipop.stop", "모든 노드 중지", "Stop all nodes"),
+    (
+        "lollipop.quit",
+        "모든 노드 중지 후 완전 종료",
+        "Stop all nodes and quit",
+    ),
+];
+
+impl Controls {
+    fn text<'a>(&self, ko: &'a str, en: &'a str) -> &'a str {
+        if self.english.load(Ordering::Acquire) {
+            en
+        } else {
+            ko
+        }
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Locale {
+    Ko,
+    En,
+}
+
+#[tauri::command]
+pub fn get_system_language() -> Locale {
+    let tag = sys_locale::get_locale().unwrap_or_default();
+    if tag
+        .split(['-', '_', '.', '@'])
+        .next()
+        .is_some_and(|lang| lang.eq_ignore_ascii_case("ko"))
+    {
+        Locale::Ko
+    } else {
+        Locale::En
+    }
+}
+
+#[tauri::command]
+pub fn set_ui_language(app: AppHandle, state: State<'_, Desktop>, locale: Locale) -> AppResult<()> {
+    let controls = &state.lifecycle;
+    controls
+        .english
+        .store(matches!(locale, Locale::En), Ordering::Release);
+    let items = controls.menu_items.lock().unwrap().clone();
+    for (item, (_, ko, en)) in items.iter().zip(TRAY_ITEMS) {
+        item.set_text(controls.text(ko, en))
+            .map_err(|err| err.to_string())?;
+    }
+    broadcast(&app);
+    Ok(())
+}
 fn broadcast(app: &AppHandle) {
     let state = app.state::<Desktop>();
     let _ = app.emit("lollipop-lifecycle", status(&state));
     if let Some(tray) = state.lifecycle.tray.lock().unwrap().as_ref() {
         let _ = tray.set_tooltip(Some(if state.lifecycle.exiting.load(Ordering::Acquire) {
-            "Lollipop · 노드 종료 중…"
+            state
+                .lifecycle
+                .text("Lollipop · 노드 종료 중…", "Lollipop · Stopping nodes…")
         } else {
-            "Lollipop · 노드 관리"
+            state
+                .lifecycle
+                .text("Lollipop · 노드 관리", "Lollipop · Node manager")
         }));
     };
 }
@@ -64,9 +126,25 @@ pub fn show(app: &AppHandle) {
 }
 fn report(app: &AppHandle, error: impl ToString) {
     show(app);
+    let text = error.to_string();
+    let state = app.state::<Desktop>();
+    let text = if state.lifecycle.english.load(Ordering::Acquire) {
+        // Native operations can also fail before the webview receives the result.
+        static MESSAGES: std::sync::LazyLock<std::collections::HashMap<String, String>> =
+            std::sync::LazyLock::new(|| {
+                serde_json::from_str(include_str!("../../src/lib/backend-en.json"))
+                    .expect("valid diagnostic catalog")
+            });
+        text.split(": ")
+            .map(|cause| MESSAGES.get(cause).map(String::as_str).unwrap_or(cause))
+            .collect::<Vec<_>>()
+            .join(": ")
+    } else {
+        text
+    };
     let mut dialog = app
         .dialog()
-        .message(error.to_string())
+        .message(text)
         .title("Lollipop")
         .kind(MessageDialogKind::Error);
     if let Some(window) = app.get_webview_window("main") {
@@ -79,12 +157,17 @@ pub fn hide_to_tray(app: AppHandle, state: State<'_, Desktop>) -> AppResult<()> 
     state.ensure_available().map_err(crate::message)?;
     if !status(&state).close_to_tray {
         return Err(
-            "이 환경에서는 창 최소화를 사용하세요. 완전 종료는 앱의 종료 버튼으로 할 수 있습니다."
-                .into(),
+            state.lifecycle.text("이 환경에서는 창 최소화를 사용하세요. 완전 종료는 앱의 종료 버튼으로 할 수 있습니다.", "Minimize the window to keep nodes running. Use Quit to exit completely.").into(),
         );
     }
     if state.has_session() {
-        return Err("키 작업을 마치거나 취소한 뒤 창을 숨기세요.".into());
+        return Err(state
+            .lifecycle
+            .text(
+                "키 작업을 마치거나 취소한 뒤 창을 숨기세요.",
+                "Finish or cancel the key operation before hiding the window.",
+            )
+            .into());
     }
     app.get_webview_window("main")
         .ok_or("앱 창을 찾을 수 없습니다.")?
@@ -123,7 +206,13 @@ pub fn request_exit(app: &AppHandle) {
     }
     if state.has_session() {
         cancel_native_exit(app);
-        report(app, "키 작업을 마치거나 취소한 뒤 완전 종료하세요.");
+        report(
+            app,
+            state.lifecycle.text(
+                "키 작업을 마치거나 취소한 뒤 완전 종료하세요.",
+                "Finish or cancel the key operation before quitting.",
+            ),
+        );
         return;
     }
     if state.lifecycle.prompting.swap(true, Ordering::AcqRel) {
@@ -131,9 +220,9 @@ pub fn request_exit(app: &AppHandle) {
     }
     show(app);
     let handle = app.clone();
-    let mut dialog = app.dialog().message("현재 프로필의 검증자, 비콘, 실행 노드와 노드 관리자를 모두 정상 종료합니다.\n다음 부팅의 자동 시작 설정은 유지됩니다.")
-        .title("Lollipop 완전 종료")
-        .buttons(MessageDialogButtons::OkCancelCustom("모두 중지하고 종료".into(), "취소".into()));
+    let mut dialog = app.dialog().message(state.lifecycle.text("현재 프로필의 검증자, 비콘, 실행 노드와 노드 관리자를 모두 정상 종료합니다.\n다음 부팅의 자동 시작 설정은 유지됩니다.", "Stop this profile’s validator, beacon node, execution node and node manager? Your boot settings will be preserved."))
+        .title(state.lifecycle.text("Lollipop 완전 종료", "Quit Lollipop"))
+        .buttons(MessageDialogButtons::OkCancelCustom(state.lifecycle.text("모두 중지하고 종료", "Stop all and quit").into(), state.lifecycle.text("취소", "Cancel").into()));
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.parent(&window);
     }
@@ -166,11 +255,19 @@ fn begin_exit(app: AppHandle) {
         let result: anyhow::Result<std::fs::File> = async {
             anyhow::ensure!(
                 !state.maintenance.load(Ordering::Acquire),
-                "업데이트가 끝난 뒤 다시 시도하세요."
+                "{}",
+                state.lifecycle.text(
+                    "업데이트가 끝난 뒤 다시 시도하세요.",
+                    "Wait for the update to finish and try again."
+                )
             );
             anyhow::ensure!(
                 !state.has_session(),
-                "키 작업을 마치거나 취소한 뒤 완전 종료하세요."
+                "{}",
+                state.lifecycle.text(
+                    "키 작업을 마치거나 취소한 뒤 완전 종료하세요.",
+                    "Finish or cancel the key operation before quitting."
+                )
             );
             let prefs = state.settings.lock().await.clone();
             // Drain all clients before stopping the manager. Late polls fail
@@ -197,7 +294,13 @@ fn begin_exit(app: AppHandle) {
                 broadcast(&app);
                 report(
                     &app,
-                    format!("완전히 종료하지 못했습니다. 앱을 유지합니다.\n{error:#}"),
+                    format!(
+                        "{}\n{error:#}",
+                        state.lifecycle.text(
+                            "완전히 종료하지 못했습니다. 앱을 유지합니다.",
+                            "Shutdown failed. Lollipop will remain open."
+                        )
+                    ),
                 );
             }
         }
@@ -223,27 +326,30 @@ fn control_nodes(app: &AppHandle, start: bool) {
     });
 }
 fn make_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
-    let open = MenuItem::with_id(app, "lollipop.show", "Lollipop 열기", true, None::<&str>)?;
-    let start = MenuItem::with_id(app, "lollipop.start", "노드 일괄 시작", true, None::<&str>)?;
-    let stop = MenuItem::with_id(app, "lollipop.stop", "모든 노드 중지", true, None::<&str>)?;
-    let quit = MenuItem::with_id(
-        app,
-        "lollipop.quit",
-        "모든 노드 중지 후 완전 종료",
-        true,
-        None::<&str>,
-    )?;
+    let state = app.state::<Desktop>();
+    let controls = &state.lifecycle;
+    let mut items = Vec::new();
+    for (id, ko, en) in TRAY_ITEMS {
+        items.push(MenuItem::with_id(
+            app,
+            id,
+            controls.text(ko, en),
+            true,
+            None::<&str>,
+        )?);
+    }
     let menu = Menu::with_items(
         app,
         &[
-            &open,
+            &items[0],
             &PredefinedMenuItem::separator(app)?,
-            &start,
-            &stop,
+            &items[1],
+            &items[2],
             &PredefinedMenuItem::separator(app)?,
-            &quit,
+            &items[3],
         ],
     )?;
+    *controls.menu_items.lock().unwrap() = items;
     #[cfg(target_os = "macos")]
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png"))?;
     #[cfg(not(target_os = "macos"))]
@@ -251,7 +357,7 @@ fn make_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
     TrayIconBuilder::with_id("lollipop.tray")
         .icon(icon)
         .icon_as_template(cfg!(target_os = "macos"))
-        .tooltip("Lollipop · 노드 관리")
+        .tooltip(controls.text("Lollipop · 노드 관리", "Lollipop · Node manager"))
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -279,6 +385,10 @@ fn cancel_native_exit(_app: &AppHandle) {
     crate::macos_exit::cancel(_app);
 }
 pub fn install(app: &AppHandle) -> anyhow::Result<()> {
+    app.state::<Desktop>().lifecycle.english.store(
+        matches!(get_system_language(), Locale::En),
+        Ordering::Release,
+    );
     #[cfg(target_os = "macos")]
     crate::macos_exit::install(app)?;
     match make_tray(app) {

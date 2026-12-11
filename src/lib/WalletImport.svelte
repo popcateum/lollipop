@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { WalletCards, Search } from '@lucide/svelte';
   import type { HDNodeWallet, Wallet } from 'ethers';
@@ -80,13 +81,13 @@
     if (!root || !mainnet || !Number.isSafeInteger(start) || start < 0 || start > 2147483647)
       return;
     error = hint = '';
-    busy = '계정 잔액 조회 중…';
+    busy = t("계정 잔액 조회 중…");
     try {
       const end = await discover(
         root,
         start,
         async (addresses) => {
-          if (!live) throw new Error('조회 종료');
+          if (!live) throw new Error(t("조회 종료"));
           return balances(profile, addresses);
         },
         (rows) => {
@@ -101,22 +102,22 @@
         next = end;
         startAt = end;
         hint =
-          '마지막 조회 인덱스 ' +
+          t("마지막 조회 인덱스 ") +
           (end - 1).toLocaleString() +
-          '. 더 찾으려면 다음 시작 인덱스를 지정하세요.';
+          t(". 더 찾으려면 다음 시작 인덱스를 지정하세요.");
       }
     } catch (reason) {
       if (live) {
         error = errorText(reason);
         hint =
-          '잔액을 확인한 계정과 기본 계정을 가져올 수 있습니다. 같은 인덱스부터 다시 조회할 수 있습니다.';
+          t("잔액을 확인한 계정과 기본 계정을 가져올 수 있습니다. 같은 인덱스부터 다시 조회할 수 있습니다.");
       }
     } finally {
       if (live) busy = '';
     }
   }
   async function identify() {
-    busy = '계정 확인 중…';
+    busy = t("계정 확인 중…");
     error = hint = '';
     found = [];
     selected = [];
@@ -126,7 +127,7 @@
       else if (method === 'private') single = privateWallet(input);
       else {
         if (!file || file.size > 65536)
-          throw new Error('64 KiB 이하의 암호화된 V3 키 파일을 선택하세요.');
+          throw new Error(t("64 KiB 이하의 암호화된 V3 키 파일을 선택하세요."));
         const wallet = await unlock(await file.text(), original);
         if (!live) return;
         single = wallet;
@@ -159,7 +160,7 @@
   }
   async function save() {
     if (!selected.length || !password || password !== confirm) {
-      error = '계정을 선택하고 같은 저장 암호를 두 번 입력하세요.';
+      error = t("계정을 선택하고 같은 저장 암호를 두 번 입력하세요.");
       return;
     }
     let saved: ExecutionAccount[] = [];
@@ -167,7 +168,7 @@
     try {
       for (const index of selected) {
         if (!live) return;
-        busy = '암호화 중 · ' + (saved.length + 1) + ' / ' + selected.length;
+        busy = t("암호화 중 · ") + (saved.length + 1) + ' / ' + selected.length;
         const key = (root?.deriveChild(index) ?? single)!.privateKey;
         const encrypted = await encryptAccount(key, password);
         if (!live) return;
@@ -188,7 +189,7 @@
     } catch (reason) {
       if (live)
         error =
-          (saved.length ? saved.length + '개 계정을 저장했습니다. 다시 시도하세요. ' : '') +
+          (saved.length ? t("{0}개 계정을 저장했습니다. 다시 시도하세요. ", saved.length) : '') +
           errorText(reason);
     } finally {
       if (live) busy = '';
@@ -220,45 +221,45 @@
     <header>
       <div class="heading-icon">
         <WalletCards size={20} />
-        <h2 id="wallet-action-title">{creating ? '새 지갑 만들기' : '지갑 가져오기'}</h2>
+        <h2 id="wallet-action-title">{creating ? t("새 지갑 만들기") : t("지갑 가져오기")}</h2>
       </div>
     </header>
     <div class="launch-scroll">
       {#if phase === 'input'}
         {#if creating}
-          <h3>복구 문구 백업</h3>
-          <p class="help">12개 단어를 순서대로 기록하세요. 이 문구로 지갑을 복구할 수 있습니다.</p>
+          <h3>{t("복구 문구 백업")}</h3>
+          <p class="help">{t("12개 단어를 순서대로 기록하세요. 이 문구로 지갑을 복구할 수 있습니다.")}</p>
           <ol class="recovery-words">
             {#each generated.split(' ') as word, i (i)}<li><small>{i + 1}</small> {word}</li>{/each}
           </ol>
           <label class="check"
             ><input type="checkbox" bind:checked={recorded} required /><span
-              >복구 문구를 안전한 곳에 기록했습니다.</span
+              >{t("복구 문구를 안전한 곳에 기록했습니다.")}</span
             ></label
           >
         {:else}
           <Select
-            label="가져오기 방식"
+            label={t("가져오기 방식")}
             showLabel
             bind:value={method}
             disabled={!!busy}
             onchange={switchMethod}
             options={[
-              { value: 'phrase', label: '복구 문구 (니모닉)' },
-              { value: 'private', label: '개인키' },
-              { value: 'file', label: '암호화된 EN 키 파일' },
+              { value: 'phrase', label: t("복구 문구 (니모닉)") },
+              { value: 'private', label: t("개인키") },
+              { value: 'file', label: t("암호화된 EN 키 파일") },
             ]}
           />
           {#if method === 'file'}
             <label class="field"
-              ><span>EN 키스토어 파일 (V3)</span><input
+              ><span>{t("EN 키스토어 파일 (V3)")}</span><input
                 type="file"
                 required
                 onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
               /></label
             >
             <label class="field"
-              ><span>기존 키 파일 암호</span><input
+              ><span>{t("기존 키 파일 암호")}</span><input
                 type="password"
                 autocomplete="off"
                 bind:value={original}
@@ -267,25 +268,24 @@
             >
           {:else}
             <label class="field"
-              ><span>{method === 'phrase' ? '복구 문구' : '개인키'}</span><input
+              ><span>{method === 'phrase' ? t("복구 문구") : t("개인키")}</span><input
                 type="password"
                 bind:value={input}
                 required
                 autocomplete="off"
                 spellcheck="false"
                 autocapitalize="off"
-                placeholder={method === 'phrase' ? '영문 단어를 순서대로 입력' : '0x…'}
+                placeholder={method === 'phrase' ? t("영문 단어를 순서대로 입력") : '0x…'}
               /></label
             >
             {#if method === 'phrase'}<p class="field-note">
-                MetaMask 기본 경로에서 POP를 보유한 계정을 찾습니다. 연속 20개 주소의 잔액이 0이면
-                자동 탐색을 마칩니다.
+                {t("MetaMask 기본 경로에서 POP를 보유한 계정을 찾습니다. 연속 20개 주소의 잔액이 0이면\n                자동 탐색을 마칩니다.")}
               </p>{/if}
           {/if}
         {/if}
       {:else}
-        <h3>{creating ? '생성한 계정' : '가져올 계정'}</h3>
-        <div class="funding-items" aria-label="가져올 계정">
+        <h3>{creating ? t("생성한 계정") : t("가져올 계정")}</h3>
+        <div class="funding-items" aria-label={t("가져올 계정")}>
           {#each found.filter((x) => x.index === 0 || (x.wei !== null && BigInt(x.wei) > 0n) || selected.includes(x.index) || (x.index === next - 20 && x.index > 0)) as item (item.index)}
             <label class="funding-row check"
               ><input
@@ -295,12 +295,12 @@
                 onchange={() => toggle(item.index)}
               />
               <span
-                ><strong>계정 {item.index + 1}</strong>
+                ><strong>{t("계정")} {item.index + 1}</strong>
                 <small
                   >{creating
                     ? ''
                     : item.wei === null
-                      ? '잔액 미조회'
+                      ? t("잔액 미조회")
                       : pop(item.wei) + ' POP'}</small
                 ><code>{addressText(item.address)}</code></span
               >
@@ -310,7 +310,7 @@
         {#if !creating && method === 'phrase' && mainnet}
           <div class="account-scan">
             <label class="field"
-              ><span>탐색 시작 인덱스</span><input
+              ><span>{t("탐색 시작 인덱스")}</span><input
                 type="number"
                 bind:value={startAt}
                 min="0"
@@ -322,14 +322,14 @@
               type="button"
               class="outline"
               disabled={!!busy || !Number.isInteger(startAt) || startAt < 0 || startAt > 2147483647}
-              onclick={() => search(startAt)}><Search size={15} /> 계정 더 찾기</button
+              onclick={() => search(startAt)}><Search size={15} /> {t("계정 더 찾기")}</button
             >
           </div>
         {/if}
         {#if hint}<p class="help">{hint}</p>{/if}
         <div class="field-pair wallet-passwords">
           <label class="field"
-            ><span>저장 암호</span><input
+            ><span>{t("저장 암호")}</span><input
               type="password"
               bind:value={password}
               autocomplete="new-password"
@@ -339,7 +339,7 @@
             /></label
           >
           <label class="field"
-            ><span>저장 암호 확인</span><input
+            ><span>{t("저장 암호 확인")}</span><input
               type="password"
               bind:value={confirm}
               autocomplete="new-password"
@@ -350,8 +350,7 @@
           >
         </div>
         <p class="field-note">
-          새 계정은 이 암호로 실행 노드 키스토어에 저장합니다. 이미 등록된 계정은 기존 암호로
-          서명합니다.
+          {t("새 계정은 이 암호로 실행 노드 키스토어에 저장합니다. 이미 등록된 계정은 기존 암호로\n          서명합니다.")}
         </p>
       {/if}
       {#if error}<p class="alert" role="alert">{error}</p>{/if}
@@ -359,7 +358,7 @@
     </div>
     <footer>
       <div class="form-actions">
-        <button type="button" class="outline" disabled={!!busy} onclick={close}>취소</button>
+        <button type="button" class="outline" disabled={!!busy} onclick={close}>{t("취소")}</button>
         <button
           class="primary"
           type="submit"
@@ -369,11 +368,11 @@
         >
           {phase === 'input'
             ? creating
-              ? '다음'
+              ? t("다음")
               : method === 'phrase'
-                ? '계정 찾기'
-                : '계정 확인'
-            : '저장하고 연결'}</button
+                ? t("계정 찾기")
+                : t("계정 확인")
+            : t("저장하고 연결")}</button
         >
       </div>
     </footer>

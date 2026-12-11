@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.svelte';
   import { onMount, onDestroy, tick } from 'svelte';
   import { Coins, FileCheck2, Wallet } from '@lucide/svelte';
   import DepositTransactions from './DepositTransactions.svelte';
@@ -92,7 +93,7 @@
   async function load() {
     const file = path.trim();
     error = '';
-    working = '공개키와 예치 서명 확인 중…';
+    working = t("공개키와 예치 서명 확인 중…");
     rows = [];
     selected = [];
     verifiedPath = '';
@@ -113,7 +114,7 @@
     error = '';
     reviewError = '';
     password = '';
-    working = '공식 RPC에서 예치 이력과 수수료를 확인하고 있습니다…';
+    working = t("공식 RPC에서 예치 이력과 수수료를 확인하고 있습니다…");
     try {
       const q = await prepareDeposit(profile, verifiedPath, $state.snapshot(selected));
       if (live) {
@@ -136,7 +137,7 @@
     e.preventDefault();
     const q = quote;
     if (!q || !password || working) return;
-    working = '서명 및 전송 중…';
+    working = t("서명 및 전송 중…");
     reviewError = '';
     try {
       const signed = await signQuote(q, await encryptedKey(profile, q.fileName), password);
@@ -165,7 +166,7 @@
   async function retry() {
     if (!last) return;
     error = '';
-    working = '같은 서명 거래를 확인하고 있습니다…';
+    working = t("같은 서명 거래를 확인하고 있습니다…");
     try {
       const status = await retryDeposit(profile, last.hash);
       if (live) last = status;
@@ -190,31 +191,32 @@
   <div class="panel-header">
     <div class="heading-icon">
       <Coins size={20} />
-      <h2>검증자 예치</h2>
+      <h2>{t("검증자 예치")}</h2>
     </div>
-    <button class="outline" onclick={openWallet}><Wallet size={15} /> 지갑 관리</button>
+    <button class="outline" onclick={openWallet}><Wallet size={15} /> {t("지갑 관리")}</button>
   </div>
   <p class="help">
-    {account ? '발신 계정' : '지갑 탭에서 예치금을 보낼 계정을 연결하세요.'}
+    {account ? t("발신 계정") : t("지갑 탭에서 예치금을 보낼 계정을 연결하세요.")}
     {#if account}<code class="wallet-address">{addressText(account.address)}</code>{/if}
   </p>
-  <p class="field-note">Popcateum 메인넷 · dataseed.popcateum.org · 체인 ID 1213</p>
+  <p class="field-note">{t("Popcateum 메인넷 · dataseed.popcateum.org · 체인 ID 1213")}</p>
+  <p class="alert">{t("검증자가 활성화된 뒤 오프라인이면 검증 투표를 놓쳐 예치 잔액이 줄어들 수 있습니다. 종료 에폭까지 검증자를 실행하세요.")}</p>
   <PathField
-    label="공개 예치 JSON"
+    label={t("공개 예치 JSON")}
     bind:value={path}
     directory={false}
     disabled={!!working}
-    placeholder="deposit_data 파일을 선택하세요"
+    placeholder={t("deposit_data 파일을 선택하세요")}
   />
   <div class="form-actions">
     <button class="outline" disabled={!desktop || !path.trim() || !!working} onclick={load}
-      ><FileCheck2 size={15} /> 예치 파일 확인</button
+      ><FileCheck2 size={15} /> {t("예치 파일 확인")}</button
     >
   </div>
   {#if rows.length && path.trim() === verifiedPath}
     <div class="panel-header">
-      <h3>예치할 검증자</h3>
-      <span class="field-note">{selected.length}개 선택 · {pop(total, 9)} POP</span>
+      <h3>{t("예치할 검증자")}</h3>
+      <span class="field-note">{t("{0}개 선택 ·", selected.length)} {pop(total, 9)} POP</span>
     </div>
     <div class="funding-items">
       {#each rows as row (row.pubkey)}
@@ -226,8 +228,8 @@
             disabled={!!working || (!selected.includes(row.pubkey) && selected.length >= 100)}
           />
           <span
-            ><strong>{pop(BigInt(row.amount), 9)} POP</strong><code>공개키 0x{row.pubkey}</code
-            ><code>출금 {withdrawal(row)}</code></span
+            ><strong>{pop(BigInt(row.amount), 9)} POP</strong><code>{t("공개키 0x")}{row.pubkey}</code
+            ><code>{t("출금")} {withdrawal(row)}</code></span
           >
         </label>
       {/each}
@@ -236,7 +238,7 @@
       <button
         class="primary"
         disabled={!account || !selected.length || !!working || pending}
-        onclick={prepare}>예치 거래 검토</button
+        onclick={prepare}>{t("예치 거래 검토")}</button
       >
     </div>
   {/if}
@@ -269,33 +271,34 @@
     }}
   >
     <form onsubmit={send}>
-      <header><h2 id="deposit-review-title">예치 거래 확인</h2></header>
+      <header><h2 id="deposit-review-title">{t("예치 거래 확인")}</h2></header>
       <div class="launch-scroll">
         <dl class="funding-details">
-          <dt>네트워크</dt>
-          <dd>Popcateum 메인넷 · {quote.chainId}</dd>
-          <dt>발신 계정</dt>
+          <dt>{t("네트워크")}</dt>
+          <dd>{t("Popcateum 메인넷 ·")} {quote.chainId}</dd>
+          <dt>{t("발신 계정")}</dt>
           <dd><code>{addressText(quote.from)}</code></dd>
-          <dt>예치 계약</dt>
+          <dt>{t("예치 계약")}</dt>
           <dd><code>{addressText(quote.to)}</code></dd>
-          <dt>예치 원금</dt>
+          <dt>{t("예치 원금")}</dt>
           <dd>{pop(quote.value)} POP</dd>
-          <dt>최대 수수료</dt>
+          <dt>{t("최대 수수료")}</dt>
           <dd>{pop(quote.fee)} POP</dd>
-          <dt>최대 지출</dt>
+          <dt>{t("최대 지출")}</dt>
           <dd><strong>{pop(BigInt(quote.value) + BigInt(quote.fee))} POP</strong></dd>
         </dl>
-        <h3>검증자 {quote.rows.length}개</h3>
+        <p class="alert">{t("검증자가 활성화된 뒤 오프라인이면 검증 투표를 놓쳐 예치 잔액이 줄어들 수 있습니다. 종료 에폭까지 검증자를 실행하세요.")}</p>
+        <h3>{t("검증자 {0}개", quote.rows.length)}</h3>
         <div class="funding-items">
           {#each quote.rows as row (row.pubkey)}<div class="funding-row">
               <div>
                 <strong>{pop(BigInt(row.amount), 9)} POP</strong>
-                <code>공개키 0x{row.pubkey}</code><code>출금 {withdrawal(row)}</code>
+                <code>{t("공개키 0x")}{row.pubkey}</code><code>{t("출금")} {withdrawal(row)}</code>
               </div>
             </div>{/each}
         </div>
         <label class="field"
-          ><span>발신 지갑 암호</span><input
+          ><span>{t("발신 지갑 암호")}</span><input
             type="password"
             autocomplete="off"
             bind:value={password}
@@ -303,14 +306,14 @@
             disabled={!!working}
           /></label
         >
-        <p class="field-note">주소와 금액을 확인하세요. 전송 후 예치 거래를 취소할 수 없습니다.</p>
+        <p class="field-note">{t("주소와 금액을 확인하세요. 전송 후 예치 거래를 취소할 수 없습니다.")}</p>
         {#if reviewError}<p class="alert" role="alert">{reviewError}</p>{/if}
       </div>
       <footer>
         <div class="form-actions">
-          <button type="button" class="outline" disabled={!!working} onclick={cancel}>취소</button>
+          <button type="button" class="outline" disabled={!!working} onclick={cancel}>{t("취소")}</button>
           <button type="submit" class="primary" disabled={!password || !!working}
-            >{working || '서명하고 예치 전송'}</button
+            >{working || t("서명하고 예치 전송")}</button
           >
         </div>
       </footer>

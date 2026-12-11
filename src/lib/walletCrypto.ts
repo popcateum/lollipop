@@ -1,3 +1,4 @@
+import { t } from './i18n.svelte';
 import { getNumber, HDNodeWallet, Mnemonic, Wallet } from 'ethers';
 import type { Quote } from './funding';
 
@@ -11,14 +12,14 @@ export function phraseRoot(words: string) {
     const phrase = words.trim().normalize('NFKD').split(/\s+/).join(' ');
     return HDNodeWallet.fromMnemonic(Mnemonic.fromPhrase(phrase), accountBranch);
   } catch {
-    throw new Error('영문 복구 문구의 단어와 순서를 확인하세요.');
+    throw new Error(t("영문 복구 문구의 단어와 순서를 확인하세요."));
   }
 }
 export function privateWallet(key: string) {
   try {
     return new Wallet('0x' + key.trim().replace(/^0x/i, ''));
   } catch {
-    throw new Error('개인키는 64자리 16진수로 입력하세요.');
+    throw new Error(t("개인키는 64자리 16진수로 입력하세요."));
   }
 }
 export interface Candidate {
@@ -40,7 +41,7 @@ export async function discover(
     const addresses = Array.from({ length: count }, (_, i) => root.deriveChild(index + i).address);
     const values = await read(addresses);
     if (values.length !== count || values.some((v) => !/^\d+$/.test(v)))
-      throw new Error('잔액 응답이 완전하지 않습니다. 다시 조회하세요.');
+      throw new Error(t("잔액 응답이 완전하지 않습니다. 다시 조회하세요."));
     report(addresses.map((address, i) => ({ index: index + i, address, wei: values[i] })));
     for (const v of values) empty = BigInt(v) === 0n ? empty + 1 : 0;
     index += count;
@@ -51,7 +52,7 @@ export async function encryptAccount(key: string, password: string) {
   try {
     return await new Wallet(key).encrypt(new TextEncoder().encode(password));
   } catch {
-    throw new Error('지갑을 암호화하지 못했습니다.');
+    throw new Error(t("지갑을 암호화하지 못했습니다."));
   }
 }
 export async function unlock(json: string, password: string) {
@@ -93,13 +94,13 @@ export async function unlock(json: string, password: string) {
     }
     return new Wallet(wallet.privateKey);
   } catch {
-    throw new Error('암호화된 V3 키스토어 형식과 지갑 암호를 확인하세요.');
+    throw new Error(t("암호화된 V3 키스토어 형식과 지갑 암호를 확인하세요."));
   }
 }
-export async function signQuote(quote: Quote, file: string, password: string) {
+export async function signQuote(quote: Omit<Quote, 'rows'>, file: string, password: string) {
   const wallet = await unlock(file, password);
   if (wallet.address.toLowerCase() !== quote.from.toLowerCase())
-    throw new Error('검토한 발신 계정과 키 파일의 주소가 다릅니다.');
+    throw new Error(t("검토한 발신 계정과 키 파일의 주소가 다릅니다."));
   try {
     return await wallet.signTransaction({
       type: 0,
@@ -112,6 +113,6 @@ export async function signQuote(quote: Quote, file: string, password: string) {
       data: quote.data,
     });
   } catch {
-    throw new Error('거래에 서명할 수 없습니다. 예치 내용을 다시 확인하세요.');
+    throw new Error(t("거래에 서명할 수 없습니다. 거래 내용을 다시 확인하세요."));
   }
 }

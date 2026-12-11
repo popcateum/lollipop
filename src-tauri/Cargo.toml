@@ -37,6 +37,7 @@ tempfile = "3"
 zeroize = "1"
 tokio = { version = "1", features = ["sync", "time", "process", "io-util"] }
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+sys-locale = "0.3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

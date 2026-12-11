@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string | boolean">
+  import { t } from './i18n.svelte';
   import { tick } from 'svelte';
   import { Check, ChevronDown } from '@lucide/svelte';
 
@@ -112,7 +113,7 @@
       role="combobox" aria-label={label} aria-haspopup="listbox" aria-expanded={expanded}
       aria-controls={`${id}-list`} aria-activedescendant={expanded && active >= 0 ? `${id}-option-${active}` : undefined}
       onclick={() => { if (expanded) expanded = false; else open(); }} onkeydown={keydown}>
-      <span>{options[selected]?.label ?? '선택하세요'}</span><ChevronDown size={17} aria-hidden="true" />
+      <span>{options[selected]?.label ?? t("선택하세요")}</span><ChevronDown size={17} aria-hidden="true" />
     </button>
     {#if expanded}
       <div bind:this={menu} id={`${id}-list`} class="select-menu" class:above role="listbox" aria-label={label}

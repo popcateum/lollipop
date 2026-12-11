@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.svelte';
   import { tick } from 'svelte';
   import { Terminal } from '@lucide/svelte';
   import { rpcMethods } from './rpcMethods';
@@ -66,12 +67,12 @@
   }
 </script>
 <section class="panel form-panel rpc-console" aria-labelledby="console-title">
-  <div class="panel-header"><div class="heading-icon"><Terminal size={19} /><h2 id="console-title">RPC 콘솔</h2></div>
-    {#if entries.length}<button class="text-button" disabled={pending} onclick={() => { entries = []; cursor = 0; draft = ''; }}>기록 지우기</button>{/if}
+  <div class="panel-header"><div class="heading-icon"><Terminal size={19} /><h2 id="console-title">{t("RPC 콘솔")}</h2></div>
+    {#if entries.length}<button class="text-button" disabled={pending} onclick={() => { entries = []; cursor = 0; draft = ''; }}>{t("기록 지우기")}</button>{/if}
   </div>
-  <p class="help">{available ? '메서드를 입력하면 후보가 표시됩니다. ↑·↓로 이동하고 Tab 또는 Enter로 선택한 뒤 JSON 배열로 매개변수를 입력하세요.' : '실행 노드를 시작하면 RPC 명령을 입력할 수 있습니다.'}</p>
+  <p class="help">{available ? t("메서드를 입력하면 후보가 표시됩니다. ↑·↓로 이동하고 Tab 또는 Enter로 선택한 뒤 JSON 배열로 매개변수를 입력하세요.") : t("실행 노드를 시작하면 RPC 명령을 입력할 수 있습니다.")}</p>
   {#if entries.length}
-    <div class="console-output" role="log" aria-label="콘솔 응답" bind:this={output}>
+    <div class="console-output" role="log" aria-label={t("콘솔 응답")} bind:this={output}>
       {#each entries as entry}
         <div class="console-entry"><code>› {entry.command}</code><pre class:failed={entry.failed}>{entry.output}</pre></div>
       {/each}
@@ -79,20 +80,20 @@
   {/if}
   <form class="query-input" onsubmit={run}>
     <div class="rpc-command-field">
-      <label for={listId + '-input'}>RPC 명령</label>
+      <label for={listId + '-input'}>{t("RPC 명령")}</label>
       <input id={listId + '-input'} class="console-input" role="combobox" aria-autocomplete="list" aria-expanded={matches.length > 0}
         aria-controls={listId} aria-activedescendant={matches.length && active >= 0 ? listId + '-' + active : undefined}
         bind:this={input} bind:value={command} oninput={() => { suggest = true; active = -1; cursor = entries.length; }}
         onkeydown={navigate} onblur={() => suggest = false} onfocus={() => { active = -1; suggest = true; }}
         placeholder={'eth_getBlockByNumber ["latest", false]'} maxlength="131072" disabled={!available || pending}
         spellcheck="false" autocomplete="off" autocapitalize="off" />
-      <div id={listId} class="rpc-suggestions" role="listbox" aria-label="RPC 메서드 후보" hidden={!matches.length}>
+      <div id={listId} class="rpc-suggestions" role="listbox" aria-label={t("RPC 메서드 후보")} hidden={!matches.length}>
         {#each matches as method, i (method)}
           <button type="button" role="option" id={listId + '-' + i} aria-selected={active === i} tabindex="-1"
             onpointerdown={event => event.preventDefault()} onclick={() => choose(method)}>{method}</button>
         {/each}
       </div>
     </div>
-    <button class="primary" disabled={!available || pending || !command.trim()}>{pending ? '실행 중…' : '명령 실행'}</button>
+    <button class="primary" disabled={!available || pending || !command.trim()}>{pending ? t("실행 중…") : t("명령 실행")}</button>
   </form>
 </section>

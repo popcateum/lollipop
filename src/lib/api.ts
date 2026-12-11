@@ -1,3 +1,5 @@
+import { diagnostic } from './diagnostics';
+import { t, language } from './i18n.svelte';
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 
@@ -5,7 +7,7 @@ export const desktop = isTauri();
 export const roles = ['execution', 'beacon', 'validator'] as const;
 export type Role = typeof roles[number];
 export type Page = 'overview' | Role | 'wallet' | 'logs' | 'settings';
-export const roleNames: Record<Role, string> = { execution: '실행 노드', beacon: '비콘 노드', validator: '검증자' };
+export const roleNames: Record<Role, string> = { get execution() { return t("실행 노드"); }, get beacon() { return t("비콘 노드"); }, get validator() { return t("검증자"); } };
 export const binaries: Record<Role, string> = { execution: 'gpop', beacon: 'poprysm beacon', validator: 'poprysm validator' };
 export interface NodeStatus {
   role: Role;
@@ -74,16 +76,16 @@ export const closeKeySession = (id: string) => invoke<void>('close_key_session',
 export async function pickPath(directory: boolean) {
   return open({ directory, multiple: false });
 }
-export const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
+export const errorText = (error: unknown) => diagnostic(error instanceof Error ? error.message : String(error));
 export function numberText(value: number | null | undefined) {
-  return value == null ? '—' : value.toLocaleString('ko-KR');
+  return value == null ? '—' : value.toLocaleString(language.tag);
 }
 export function nodeState(node: NodeStatus | undefined) {
-  if (!node) return '확인 대기';
-  return node.waitingForSync ? '동기화 대기 중' : node.running ? '실행 중' : node.lastError ? '오류' : '중지됨';
+  if (!node) return t("확인 대기");
+  return node.waitingForSync ? t("동기화 대기 중") : node.running ? t("실행 중") : node.lastError ? t("오류") : t("중지됨");
 }
 export function syncState(value: boolean | null | undefined) {
-  return value == null ? '응답 대기' : value ? '동기화 중' : '동기화 완료';
+  return value == null ? t("응답 대기") : value ? t("동기화 중") : t("동기화 완료");
 }
 
 export type BootMode = 'off' | 'node' | 'validator';
@@ -91,6 +93,15 @@ export const getBootRoles = () => invoke<BootMode>('get_boot_roles');
 export const setBootRoles = (mode: BootMode) => invoke<void>('set_boot_roles', { mode });
 export const exportBootService = (outputDir: string) => invoke<string>('export_boot_service', { outputDir });
 
+const validatorLabels: Record<string, Parameters<typeof t>[0]> = {
+    pending_initialized: "예치 반영 · 활성화 대기", pending_queued: "활성화 대기열",
+    active_ongoing: "활성", active_exiting: "종료 대기", active_slashed: "슬래싱 후 종료 대기",
+    exited_unslashed: "종료", exited_slashed: "슬래싱 후 종료", withdrawal_possible: "출금 가능",
+    withdrawal_done: "출금 완료", unknown: "비콘 체인에서 확인되지 않음",
+  };
+export function validatorStatusLabel(status: string) {
+  return Object.hasOwn(validatorLabels, status) ? t(validatorLabels[status]) : status;
+}
 export interface ValidatorStatus {
   index: string | null;
   status: string;

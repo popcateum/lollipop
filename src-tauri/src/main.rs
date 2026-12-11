@@ -45,6 +45,7 @@ struct Desktop {
     mutation: Mutex<()>,
     logs: log_stream::LogStreams,
     deposit_review: Mutex<Option<deposit::Review>>,
+    withdrawal_review: Mutex<Option<deposit::withdrawal::Review>>,
     key_session: std::sync::Mutex<Option<ActiveKeySession>>,
 }
 impl Desktop {
@@ -733,6 +734,7 @@ fn main() {
                 mutation: Mutex::new(()),
                 logs: Default::default(),
                 deposit_review: Default::default(),
+                withdrawal_review: Default::default(),
                 key_session: Default::default(),
             });
             lifecycle::install(app.handle())?;
@@ -759,6 +761,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             lifecycle::get_runtime_controls,
+            lifecycle::get_system_language,
+            lifecycle::set_ui_language,
             lifecycle::request_complete_exit,
             lifecycle::hide_to_tray,
             get_network,
@@ -767,6 +771,11 @@ fn main() {
             save_launch_options,
             reset_sync_data,
             pop_rpc::pop_balances,
+            deposit::withdrawal::withdrawal_info,
+            deposit::withdrawal::latest_withdrawal,
+            deposit::withdrawal::prepare_withdrawal,
+            deposit::withdrawal::submit_withdrawal,
+            deposit::withdrawal::withdrawal_receipt,
             execution_wallet::funding_connection,
             execution_wallet::connect_funding_wallet,
             execution_wallet::save_funding_key,

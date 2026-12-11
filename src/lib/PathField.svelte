@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.svelte';
   import ToastNotice from './ToastNotice.svelte';
   import { FolderOpen } from '@lucide/svelte';
   import { desktop, errorText, pickPath } from './api';
@@ -19,8 +20,8 @@
   <label for={id}>{label}</label>
   <span class="input-group">
     <input {id} bind:value {placeholder} {disabled} spellcheck="false" autocomplete="off" />
-    <button type="button" class="browse" onclick={browse} disabled={disabled || !desktop} aria-label={label + ' 찾아보기'}>
-      <FolderOpen size={16} aria-hidden="true" /> 찾아보기
+    <button type="button" class="browse" onclick={browse} disabled={disabled || !desktop} aria-label={label + t(" 찾아보기")}>
+      <FolderOpen size={16} aria-hidden="true" /> {t("찾아보기")}
     </button>
   </span>
 </div>

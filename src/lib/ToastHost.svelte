@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.svelte';
   import { CircleCheck, CircleAlert, X } from '@lucide/svelte';
   import { fade } from 'svelte/transition';
   import { toasts, dismiss } from './toasts';
@@ -22,13 +23,13 @@
   }
 </script>
 
-<div class="toast-layer" aria-label="알림">
+<div class="toast-layer" aria-label={t("알림")}>
   {#each $toasts as toast (toast.id)}
     <div class="toast" class:failure={toast.kind === 'error'} transition:fade={{duration: 140}}
       use:expire={{id:toast.id, delay:toast.kind === 'error' ? 7000 : 4000}}>
       {#if toast.kind === 'error'}<CircleAlert size={19} />{:else}<CircleCheck size={19} />{/if}
       <span role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.message}</span>
-      <button aria-label="알림 닫기" onclick={() => dismiss(toast.id)}><X size={16}/></button>
+      <button aria-label={t("알림 닫기")} onclick={() => dismiss(toast.id)}><X size={16}/></button>
     </div>
   {/each}
 </div>

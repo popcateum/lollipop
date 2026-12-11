@@ -1,4 +1,5 @@
 pub(super) mod tracking;
+pub(crate) mod withdrawal;
 use crate::{
     execution_wallet::{atomic_write, connected, Account},
     message,
@@ -220,16 +221,13 @@ async fn price(rpc: &Rpc, from: Address, tx: &mut TxLegacy, head: &Value) -> Res
         ])
         .await?;
     let balance = number(&data[0])?;
-    ensure!(
-        balance >= tx.value,
-        "지갑의 POP 잔액이 예치 원금보다 적습니다."
-    );
+    ensure!(balance >= tx.value, "거래 금액을 지불할 POP가 부족합니다.");
     tx.nonce = u64_value(&data[1])?;
     tx.gas_price = number(&data[2])?.try_into()?;
     let estimate = rpc
         .call(
             "eth_estimateGas",
-            json!([{"from":from,"to":BATCH,"value":format!("{:#x}",tx.value),"data":&tx.input}]),
+            json!([{"from":from,"to":tx.to.to(),"value":format!("{:#x}",tx.value),"data":&tx.input}]),
         )
         .await?;
     let limit = (u128::from(u64_value(&estimate)?) * 120).div_ceil(100);
@@ -242,7 +240,7 @@ async fn price(rpc: &Rpc, from: Address, tx: &mut TxLegacy, head: &Value) -> Res
     tx.gas_limit = limit as u64;
     ensure!(
         balance >= tx.value + fee(tx),
-        "예치 원금과 최대 수수료를 지불할 POP가 부족합니다."
+        "거래 금액과 최대 수수료를 지불할 POP가 부족합니다."
     );
     Ok(())
 }
@@ -421,7 +419,7 @@ fn decode_review(raw: &Bytes, tx: &TxLegacy, from: Address) -> Result<B256> {
         input.is_empty()
             && envelope.as_legacy().is_some_and(|s| s.tx() == tx)
             && envelope.recover_signer()? == from,
-        "서명한 계정 또는 거래 내용이 검토한 예치와 다릅니다."
+        "서명한 계정 또는 거래 내용이 검토한 요청과 다릅니다."
     );
     let hash = keccak256(raw);
     ensure!(
