@@ -1,0 +1,33 @@
+[package]
+name = "lollipop-node-manager"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+lollipop-key-tools = { path = "../key-tools", default-features = false }
+tempfile = "3"
+base64 = "0.22"
+hmac = "0.12"
+fs2 = "0.4"
+getrandom = "0.2"
+hex = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+
+sha2 = "0.10"
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+multiaddr = { version = "0.18.2", default-features = false }
+enr = { version = "0.13", default-features = false, features = ["k256"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Threading", "Win32_System_Pipes", "Win32_UI_WindowsAndMessaging"] }
+
+

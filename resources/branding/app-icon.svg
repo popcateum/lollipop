@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="title">
+  <title id="title">Lollipop – Neo-brutalist candy pop logo</title>
+  <rect x="96" y="96" width="1062" height="1062" rx="236" fill="#FDF8F3"/>
+  <g transform="translate(96 96) scale(0.8468899522)">
+    <defs>
+      <path id="candy" d="M 631,130 C 811,126 950,273 950,455 C 950,639 811,778 630,779 C 449,779 310,641 310,459 C 310,277 449,134 631,130 Z"/>
+      <path id="stick" d="M 568,773 L 666,785 L 566,1105 C 557,1133 528,1147 502,1136 C 478,1127 467,1102 476,1074 Z"/>
+      <clipPath id="candy-clip"><use href="#candy"/></clipPath>
+    </defs>
+    <g id="pink-shadow" fill="#ff5ca7" stroke="#ff5ca7" stroke-linejoin="round" transform="translate(13 28)">
+      <use href="#stick" stroke-width="25"/>
+      <use href="#candy" stroke-width="25"/>
+    </g>
+    <use id="lollipop-stick" href="#stick" fill="#fffaf2" stroke="#080808" stroke-width="25" stroke-linejoin="round"/>
+    <g id="candy-swirl" clip-path="url(#candy-clip)" stroke="#080808" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#candy" fill="#ff83c8" stroke="none"/>
+      <!-- Purple ribbon -->
+      <path fill="#ad51f6" d="M 948,398 C 928,501 845,591 728,613 C 646,630 579,588 586,514 C 589,480 609,454 637,449 C 596,459 561,500 555,548 C 541,644 610,725 736,763 C 858,726 948,611 960,476 Z"/>
+      <!-- Cyan ribbon -->
+      <path fill="#00e4f0" d="M 540,758 C 459,699 423,631 444,549 C 463,463 546,394 606,389 C 654,385 688,414 681,443 C 678,459 668,467 650,477 C 660,456 643,444 626,450 C 578,464 550,509 554,566 C 557,647 616,718 730,758 C 661,793 600,789 540,758 Z"/>
+      <!-- Lemon yellow ribbon -->
+      <path fill="#ffeb00" d="M 327,534 C 351,421 455,304 579,292 C 673,282 736,330 741,408 C 745,450 718,485 683,495 C 668,499 657,490 650,477 C 675,465 686,450 680,431 C 670,403 646,386 609,389 C 544,393 466,462 445,550 C 424,633 460,708 542,758 C 444,735 366,666 327,534 Z"/>
+      <!-- Hot pink ribbon -->
+      <path fill="#ff2187" d="M 327,536 C 348,422 457,304 579,292 C 672,282 736,330 741,408 C 745,450 718,485 683,495 C 668,499 656,491 650,477 C 663,516 703,524 746,505 C 810,477 834,401 819,315 C 807,241 759,178 692,138 C 572,99 445,148 367,249 C 306,328 282,440 327,536 Z"/>
+    </g>
+    <use id="candy-outline" href="#candy" fill="none" stroke="#080808" stroke-width="25"/>
+    <g id="highlights" fill="none" stroke="#fffdfb" stroke-linecap="round" stroke-width="37">
+      <path d="M 444,269 C 493,224 551,195 608,187"/>
+      <path d="M 388,337 L 403,314"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,47 @@
+[package]
+name = "lollipop-desktop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+default-run = "lollipop"
+
+[[bin]]
+name = "lollipop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+alloy-consensus = { version = "=1.8.3", features = ["k256"] }
+alloy-eips = "=1.8.3"
+alloy-primitives = { version = "=1.7.3", features = ["serde"] }
+alloy-sol-types = "=1.7.3"
+hex = "0.4"
+uuid = { version = "1", features = ["v4"] }
+flate2 = "1"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+lollipop-key-tools = { path = "../crates/key-tools" }
+lollipop-node-manager = { path = "../crates/node-manager" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2"
+tempfile = "3"
+zeroize = "1"
+tokio = { version = "1", features = ["sync", "time", "process", "io-util"] }
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = "1"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication"] }

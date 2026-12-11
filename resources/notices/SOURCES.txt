@@ -1,0 +1,14 @@
+Lollipop bundles these unmodified upstream executables. Release-specific source, build
+instructions and license texts accompany each project's linked source tree.
+
+gpop (GPL-3.0; underlying libraries LGPL-3.0)
+https://github.com/popcateum/go-popcateum/tree/v1.17.12
+https://github.com/popcateum/go-popcateum/archive/refs/tags/v1.17.12.tar.gz
+
+Poprysm (GPL-3.0)
+https://github.com/popcateum/poprysm/tree/v7.3.3
+https://github.com/popcateum/poprysm/archive/refs/tags/v7.3.3.tar.gz
+
+EthStaker Deposit CLI (CC0-1.0)
+https://github.com/ethstaker/ethstaker-deposit-cli/tree/v1.3.0
+https://github.com/ethstaker/ethstaker-deposit-cli/archive/refs/tags/v1.3.0.tar.gz

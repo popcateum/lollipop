@@ -1,0 +1,62 @@
+[
+  {
+    "version": 4,
+    "uuid": "3cc23147-b6fd-4490-a70d-d42218cdf02e",
+    "pubkey": "82c78bf68120d658bed4076832ad0c9349238895620c55e8e6e33dedc7ca8e11e5ce080e4f774c1db6e589de8a1410c8",
+    "description": "Disposable validator wallet regression fixture",
+    "crypto": {
+      "kdf": {
+        "function": "pbkdf2",
+        "params": {
+          "dklen": 32,
+          "c": 262144,
+          "prf": "hmac-sha256",
+          "salt": "a377cfa3d63ebaa25c1d396e4cf586fb983fbfe456763048be433699adf23219"
+        },
+        "message": ""
+      },
+      "checksum": {
+        "function": "sha256",
+        "params": {},
+        "message": "0e9b8278cb55c925ef5a085d0247673757614210b5e49e8c639164c969d447c2"
+      },
+      "cipher": {
+        "function": "aes-128-ctr",
+        "params": {
+          "iv": "6d7adf59d3b085ae380df6c958b4168b"
+        },
+        "message": "102fe65b92a5f479b22d758074b92ff09180b04dda7117628f0d7b75cfba8d65"
+      }
+    }
+  },
+  {
+    "version": 4,
+    "uuid": "4720cdf0-0bc7-4937-ad27-f7ef6b9f342a",
+    "pubkey": "aeaf9bcc8b3984584148da92d47938c350c861f390c44558d2275a7f89229a7a28a7474e24ce857aa8e9a6cdb559a22e",
+    "description": "Disposable validator wallet regression fixture",
+    "crypto": {
+      "kdf": {
+        "function": "pbkdf2",
+        "params": {
+          "dklen": 32,
+          "c": 262144,
+          "prf": "hmac-sha256",
+          "salt": "458e73433deee145a1e764b7d27ec207c8aad87a473d0e01d38d3ba761a70332"
+        },
+        "message": ""
+      },
+      "checksum": {
+        "function": "sha256",
+        "params": {},
+        "message": "abceb66e6592bba6d6574b51426e19f7e7907bb7d61641ae61fbb33b717319f8"
+      },
+      "cipher": {
+        "function": "aes-128-ctr",
+        "params": {
+          "iv": "e3ce61a1218f67eb40582b0f48ea49cc"
+        },
+        "message": "43cde1875822c133904a95bf268a7d680331e6cba22d809e70f7dd5514eacba8"
+      }
+    }
+  }
+]

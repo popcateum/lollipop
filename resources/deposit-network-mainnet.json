@@ -1,0 +1,8 @@
+{
+  "network_name": "popcateum",
+  "genesis_fork_version": "0x909ca700",
+  "exit_fork_version": "0x909ca702",
+  "multiplier": 1,
+  "min_activation_amount": 32,
+  "min_deposit_amount": 1
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="64 64 1120 1120">
+  <defs>
+    <!-- A transparent swirl keeps its contrast when macOS tints the template. -->
+    <mask id="swirl" maskUnits="userSpaceOnUse" x="270" y="80" width="740" height="740">
+      <rect x="270" y="80" width="740" height="740" fill="white"/>
+      <path d="M 317,533 C 353,413 469,303 579,292 C 673,282 741,337 741,408 C 741,476 685,525 626,511 C 590,502 583,464 618,445"
+            fill="none" stroke="black" stroke-width="71" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g fill="black" stroke="black" stroke-width="25" stroke-linejoin="round">
+    <path d="M 568,773 L 666,785 L 566,1105 C 557,1133 528,1147 502,1136 C 478,1127 467,1102 476,1074 Z"/>
+    <path mask="url(#swirl)" d="M 631,130 C 811,126 950,273 950,455 C 950,639 811,778 630,779 C 449,779 310,641 310,459 C 310,277 449,134 631,130 Z"/>
+  </g>
+</svg>

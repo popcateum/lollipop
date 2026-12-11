@@ -1,0 +1,24 @@
+[
+  {
+    "pubkey": "b98f3b298fc8fbfb6a5c965e5bef0dcdaad1067baf9537e88eff5eb297a5cfbf178aed0981bd73b706d61b5bea1fb394",
+    "withdrawal_credentials": "0100000000000000000000001234567890123456789012345678901234567890",
+    "amount": 32000000000,
+    "signature": "ac294f28096eb627cd1d73a40a3aa1feadbd3e7b3358714d3257e73da8a31ca8fe2e9521a5f68e174b064da816a0e31116ade15cb92c102df7a30e94863e464c3e80cde575de3557006681012bd44d01cb47f90eac35b4ec83c5048838dd5f94",
+    "deposit_message_root": "5402fd25b88c069b74f9a033537e388b2411233521a8ba73b4998bc49931b664",
+    "deposit_data_root": "2187deb131e90887de5c2c0c80c97a4333471b26ec3a97d94b0e201412eb931f",
+    "fork_version": "909ca700",
+    "network_name": "popcateum",
+    "deposit_cli_version": "1.3.0"
+  },
+  {
+    "pubkey": "89c39f8ea8d500356954c7a009fe9e885ef45441723f1d8a3deeddf5e0426eac5e8b19f0c52c053754ad8cf81dcf2e93",
+    "withdrawal_credentials": "0200000000000000000000001234567890123456789012345678901234567890",
+    "amount": 48123456789,
+    "signature": "8a94ccbf8236d02871ec0a63f79a8265f576fb163e0f0ce896f9c5259a94259e99b86135ce378ee3bc642c1fcf8e5e3e0a96c10374f52ff470e4d593d378915eee7f70a000051572ca91dd83dcfcbee3f8c23006a8f91e07e344d25e44fee077",
+    "deposit_message_root": "17e4f621833b236461a5b0e50aa8dd0ef9f2578e2859dee09a1edd82e620cbc4",
+    "deposit_data_root": "607c09b4bd09747ca47958e0c1b7579730a1d5e3c2e6cb40e285b457afb5c82e",
+    "fork_version": "909ca700",
+    "network_name": "popcateum",
+    "deposit_cli_version": "1.3.0"
+  }
+]

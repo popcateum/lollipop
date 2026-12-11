@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lollipop",
+  "version": "0.1.0",
+  "identifier": "org.popcateum.lollipop",
+  "build": {
+    "beforeDevCommand": "node build-support/desktop.mjs dev",
+    "beforeBuildCommand": "node build-support/desktop.mjs build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Lollipop · Popcateum",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 840,
+        "minHeight": 620,
+        "backgroundColor": "#F5EFFA"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "plugins": { "updater": { "pubkey": "" } },
+  "bundle": {
+    "active": true,
+    "category": "Utility",
+    "shortDescription": "Popcateum node manager",
+    "externalBin": ["binaries/lollipop-node-manager"],
+    "resources": {
+      "payload/": "payload/",
+      "../resources/notices/": "notices/",
+      "../resources/releases.json": "releases.json"
+    },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+  }
+}

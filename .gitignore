@@ -1,6 +1,7 @@
 # OS X
 .DS_Store*
 Icon?
+!src-tauri/icons/
 ._*
 
 # Windows
@@ -14,9 +15,16 @@ Desktop.ini
 
 # npm
 node_modules
-package-lock.json
 *.log
 *.gz
 
 # vscode
 .history
+
+# Desktop build products and downloaded native components
+/target/
+/dist/
+/src-tauri/binaries/
+/src-tauri/payload/
+/src-tauri/gen/
+/.svelte-kit/

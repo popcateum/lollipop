@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Local dashboard and native file picker",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open"]
+}

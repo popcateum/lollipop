@@ -1,0 +1,3 @@
+[workspace]
+resolver = "2"
+members = ["crates/node-manager", "crates/key-tools", "src-tauri"]

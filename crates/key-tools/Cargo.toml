@@ -1,0 +1,32 @@
+[package]
+name = "lollipop-key-tools"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["key-sessions"]
+key-sessions = ["dep:blst", "dep:fs2", "dep:portable-pty", "dep:serde", "dep:tempfile", "dep:uuid", "dep:zeroize", "dep:libc", "dep:windows-sys"]
+
+[dependencies]
+anyhow = "1"
+blst = { version = "0.3", optional = true }
+fs2 = { version = "0.4", optional = true }
+hex = "0.4"
+portable-pty = { version = "0.9", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = { version = "3", optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+zeroize = { version = "1", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"], optional = true }
+
+[[test]]
+name = "bundled_tools"
+required-features = ["key-sessions"]
