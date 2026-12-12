@@ -148,16 +148,18 @@ impl Manager {
                 self.errors.remove(&role);
                 continue;
             }
-            let history_conflict = fatal
-                .as_deref()
-                .is_some_and(|reason| reason.ends_with("history pruning required"));
+            let history_conflict = role == Role::Execution
+                && fatal
+                    .as_deref()
+                    .is_some_and(|reason| reason.ends_with("history pruning required"));
             let error = match fatal {
                 Some(reason) if history_conflict => format!(
                     "gpop 종료 ({exit}): {reason}. 현재 DB의 이력과 --history.chain 설정이 맞지 않습니다. 기존 데이터를 이어서 동기화하려면 실행 설정의 ‘체인 이력 보관 기준’을 all로 저장한 뒤 다시 시작하세요."
                 ),
-                Some(reason) => format!("gpop 종료 ({exit}): {reason}"),
+                Some(reason) if role == Role::Execution => format!("gpop 종료 ({exit}): {reason}"),
+                Some(reason) if role == Role::Beacon && !exit.success() => format!("비콘 노드 종료 ({exit}). 마지막 로그: {reason}"),
                 None if role == Role::Execution => format!("gpop 프로세스 종료 ({exit}). 실행 노드의 운영 로그를 확인하세요."),
-                None => format!("{} 프로세스 종료 ({exit})", role.name()),
+                _ => format!("{} 프로세스 종료 ({exit})", role.name()),
             };
             self.errors.insert(role, error);
             if role != Role::Validator && !exit.success() && !history_conflict {
@@ -645,9 +647,12 @@ async fn reply(manager: &Mutex<Manager>, request: Request) -> Result<Reply> {
                 )
             };
             let within_grace = |role| {
+                // Poprysm can fetch a checkpoint and initialize its database
+                // before it starts serving the syncing endpoint.
+                let grace = if role == Role::Beacon { 120 } else { 30 };
                 awaiting
                     .get(&role)
-                    .is_some_and(|t| t.elapsed() < Duration::from_secs(30))
+                    .is_some_and(|t| t.elapsed() < Duration::from_secs(grace))
             };
             probe::fill(
                 &client,
@@ -944,6 +949,29 @@ mod tests {
             assert_eq!(manager.retries.contains_key(&Role::Execution), retry);
             manager.retries.clear();
         }
+    }
+
+    #[tokio::test]
+    async fn beacon_exit_reports_the_child_diagnostic() {
+        let root = tempdir().unwrap();
+        let mut manager = Manager::new(root.path().into(), root.path().into()).unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "echo 'could not open beacon database' >&2; exit 1"]);
+        manager.spawn_owned(Role::Beacon, cmd, None).unwrap();
+        manager
+            .children
+            .get_mut(&Role::Beacon)
+            .unwrap()
+            .wait()
+            .await
+            .unwrap();
+        manager.refresh().await.unwrap();
+        let error = &manager.errors[&Role::Beacon];
+        assert!(
+            error.contains("비콘 노드 종료") && error.contains("could not open beacon database"),
+            "{error}"
+        );
+        assert!(!manager.awaiting_api.contains_key(&Role::Beacon));
     }
 
     #[tokio::test]

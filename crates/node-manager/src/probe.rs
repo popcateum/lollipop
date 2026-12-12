@@ -4,6 +4,8 @@ use reqwest::Client;
 use serde_json::{json, Value};
 use std::time::Duration;
 
+const BEACON_STATUS_TIMEOUT: Duration = Duration::from_secs(6);
+
 pub fn client() -> Result<Client> {
     Ok(Client::builder()
         .no_proxy()
@@ -57,11 +59,11 @@ pub(crate) async fn rest(
     endpoint: std::net::SocketAddr,
     path: &str,
 ) -> Result<Value> {
-    let response = client
-        .get(format!("http://{endpoint}{path}"))
-        .send()
-        .await?;
-    json_body(response)
+    rest_data(client.get(format!("http://{endpoint}{path}"))).await
+}
+
+async fn rest_data(request: reqwest::RequestBuilder) -> Result<Value> {
+    json_body(request.send().await?)
         .await?
         .get_mut("data")
         .map(Value::take)
@@ -73,11 +75,16 @@ fn hex_number(value: &Value) -> Option<u64> {
 fn integer(value: &Value) -> Option<u64> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok())
 }
-fn connection_refused(error: &anyhow::Error) -> bool {
+fn api_warming_up(error: &anyhow::Error) -> bool {
     error.chain().any(|cause| {
-        cause
-            .downcast_ref::<std::io::Error>()
-            .is_some_and(|io| io.kind() == std::io::ErrorKind::ConnectionRefused)
+        cause.downcast_ref::<reqwest::Error>().is_some_and(|e| {
+            e.is_timeout() || e.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE)
+        }) || cause.downcast_ref::<std::io::Error>().is_some_and(|io| {
+            matches!(
+                io.kind(),
+                std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::TimedOut
+            )
+        })
     })
 }
 fn probe_error<const N: usize>(
@@ -87,21 +94,18 @@ fn probe_error<const N: usize>(
     source: &str,
     values: [(&str, &Result<Value>); N],
 ) {
-    let refused = |result: &Result<Value>| result.as_ref().err().is_some_and(connection_refused);
-    if starting && values.iter().all(|(_, result)| refused(result)) {
-        status.starting_apis.push(role);
-        return;
-    }
-    status.rpc_error = values.into_iter().find_map(|(method, result)| {
-        // The listener can begin accepting connections halfway through this batch.
-        if starting && refused(result) {
-            return None;
-        }
+    status.rpc_error = values.iter().find_map(|(method, result)| {
         result
             .as_ref()
             .err()
+            .filter(|e| !starting || !api_warming_up(e))
             .map(|error| format!("{source} {method}: {error:#}"))
     });
+    // The primary probe (chain ID or syncing) establishes readiness. Secondary
+    // endpoints can already be serving while the primary still times out.
+    if starting && status.rpc_error.is_none() && values[0].1.is_err() {
+        status.starting_apis.push(role);
+    }
 }
 async fn execution(c: &Client, endpoint: std::net::SocketAddr, s: &mut Status, starting: bool) {
     let (chain, block, peers, sync) = tokio::join!(
@@ -143,15 +147,24 @@ async fn execution(c: &Client, endpoint: std::net::SocketAddr, s: &mut Status, s
     s.execution_sync_highest_block = hex_number(&sync["highestBlock"]);
 }
 async fn beacon(c: &Client, endpoint: std::net::SocketAddr, s: &mut Status, starting: bool) {
-    let (sync, peers, finality) = tokio::join!(
-        rest(c, endpoint, "/eth/v1/node/syncing"),
-        rest(c, endpoint, "/eth/v1/node/peer_count"),
-        rest(
-            c,
-            endpoint,
-            "/eth/v1/beacon/states/head/finality_checkpoints"
+    let get = |path: &str| {
+        rest_data(
+            c.get(format!("http://{endpoint}{path}"))
+                .timeout(BEACON_STATUS_TIMEOUT),
         )
+    };
+    let (sync, peers, finality) = tokio::join!(
+        get("/eth/v1/node/syncing"),
+        get("/eth/v1/node/peer_count"),
+        get("/eth/v1/beacon/states/head/finality_checkpoints")
     );
+    let sync = sync.map_err(|error| {
+        if !starting && api_warming_up(&error) {
+            error.context("비콘 프로세스가 실행 중이지만 REST API가 응답할 준비가 되지 않았습니다. 비콘 운영 로그를 확인하세요.")
+        } else {
+            error
+        }
+    });
     probe_error(
         s,
         Role::Beacon,
@@ -247,11 +260,8 @@ pub async fn fill(
     s.beacon_ready_for_signing = b.beacon_ready_for_signing;
     s.sync_distance = b.sync_distance;
     s.finalized_epoch = b.finalized_epoch;
-    let starting_metrics = starting_vc
-        && validator_status
-            .as_ref()
-            .err()
-            .is_some_and(connection_refused);
+    let starting_metrics =
+        starting_vc && validator_status.as_ref().err().is_some_and(api_warming_up);
     if starting_metrics {
         s.starting_apis.push(Role::Validator);
     }
@@ -459,12 +469,69 @@ validator_next_attestation_slot{pubkey="0xbb"} 9000000"#;
         assert_eq!(latest_attested_slot("# no attestations yet"), None);
     }
 
+    #[tokio::test]
+    async fn syncing_timeout_with_healthy_peers_is_only_quiet_during_startup() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let request = client()
+            .unwrap()
+            .get(format!(
+                "http://{}/eth/v1/node/syncing",
+                listener.local_addr().unwrap()
+            ))
+            .timeout(Duration::from_millis(100));
+        // Keep the listener open without sending a response.
+        let sync = rest_data(request).await;
+        assert!(sync
+            .as_ref()
+            .unwrap_err()
+            .downcast_ref::<reqwest::Error>()
+            .unwrap()
+            .is_timeout());
+        let peers = Ok(json!({"connected": "1"}));
+        for starting in [true, false] {
+            let mut status = Status::default();
+            probe_error(
+                &mut status,
+                Role::Beacon,
+                starting,
+                "REST",
+                [("syncing", &sync), ("peer_count", &peers)],
+            );
+            assert_eq!(status.starting_apis.contains(&Role::Beacon), starting);
+            assert_eq!(status.rpc_error.is_none(), starting);
+        }
+    }
+
+    #[tokio::test]
+    async fn beacon_status_accepts_a_syncing_reply_after_two_seconds() {
+        let (port, _) = delayed_endpoint(None, Duration::from_millis(2300)).await;
+        let mut status = Status::default();
+        beacon(
+            &client().unwrap(),
+            ([127, 0, 0, 1], port).into(),
+            &mut status,
+            true,
+        )
+        .await;
+        assert_eq!(status.beacon_syncing, Some(false));
+        assert_eq!(status.sync_distance, Some(0));
+        assert!(status.rpc_error.is_none());
+        assert!(status.starting_apis.is_empty());
+    }
+
     async fn fake_endpoint(execution_sync: Option<Value>) -> u16 {
         controlled_endpoint(execution_sync).await.0
     }
 
     pub(crate) async fn controlled_endpoint(
         execution_sync: Option<Value>,
+    ) -> (u16, tokio::sync::watch::Sender<Option<Value>>) {
+        delayed_endpoint(execution_sync, Duration::ZERO).await
+    }
+
+    async fn delayed_endpoint(
+        execution_sync: Option<Value>,
+        syncing_delay: Duration,
     ) -> (u16, tokio::sync::watch::Sender<Option<Value>>) {
         let (control, state) = tokio::sync::watch::channel(execution_sync);
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
@@ -510,6 +577,7 @@ validator_next_attestation_slot{pubkey="0xbb"} 9000000"#;
                         };
                         json!({"jsonrpc":"2.0","id":1,"result":result})
                     } else if request.contains("/eth/v1/node/syncing") {
+                        tokio::time::sleep(syncing_delay).await;
                         json!({"data":{"is_syncing":false,"is_optimistic":false,"el_offline":false,"sync_distance":"0"}})
                     } else {
                         json!({"data":{"genesis_fork_version":profile.fork_version,"genesis_validators_root":format!("0x{}","bb".repeat(32))}})

@@ -52,7 +52,7 @@ impl NodeQuery {
             Self::ExecutionSync => rpc("eth_syncing", json!([])).await,
             Self::Accounts => rpc("eth_accounts", json!([])).await,
             Self::Console { command } => {
-                let (method, params) = parse_command(&command)?;
+                let (method, params) = crate::console::parse_command(&command)?;
                 probe::rpc_result(client, profile.clients.execution.rpc(), method, params).await
             }
             Self::Balance { address } => {
@@ -84,31 +84,4 @@ impl NodeQuery {
             }
         }
     }
-}
-
-fn parse_command(command: &str) -> Result<(&str, Value)> {
-    ensure!(
-        command.len() <= 128 * 1024,
-        "RPC 명령은 128 KiB까지 입력할 수 있습니다."
-    );
-    let (method, args) = command
-        .trim()
-        .split_once(char::is_whitespace)
-        .unwrap_or((command.trim(), ""));
-    ensure!(
-        !method.is_empty()
-            && method.len() <= 128
-            && method.contains('_')
-            && method
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_'),
-        "RPC 메서드와 JSON 배열을 입력하세요. 예: eth_getBlockByNumber [\"latest\", false]"
-    );
-    let params = if args.trim().is_empty() {
-        json!([])
-    } else {
-        serde_json::from_str(args).context("RPC 매개변수의 JSON 형식을 확인하세요")?
-    };
-    ensure!(params.is_array(), "매개변수는 JSON 배열로 입력하세요.");
-    Ok((method, params))
 }

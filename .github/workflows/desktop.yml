@@ -50,7 +50,7 @@ jobs:
       - run: npm run build
       - run: node build-support/desktop.mjs prepare
       - run: cargo test --workspace --locked
-      - name: Check generated arguments against pinned client parsers
+      - name: Check client arguments and open the beacon database with pinned clients
         shell: python
         run: |
           import os, pathlib, shutil, subprocess, tempfile
@@ -61,7 +61,7 @@ jobs:
                   shutil.copy2(f"src-tauri/binaries/{name}-{target}{suffix}",
                                pathlib.Path(fixture) / (name + suffix))
               subprocess.run(["cargo", "test", "--locked", "-p", "lollipop-node-manager",
-                              "pinned_clients_accept_generated_arguments", "--", "--ignored"],
+                              "launch::tests::pinned_", "--", "--ignored"],
                              env={**os.environ, "LOLLIPOP_BUNDLED_NODES": fixture}, check=True)
       - name: Start pinned clients on an isolated network
         if: runner.os == 'Linux'

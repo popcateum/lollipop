@@ -3392,6 +3392,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonc-parser"
+version = "0.34.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37d02357f104f0cb7ef2b2d8c18b814af0350311618e8741ffb201d834fcc3f7"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "jsonptr"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3589,7 +3598,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lollipop-desktop"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -3624,7 +3633,7 @@ dependencies = [
 
 [[package]]
 name = "lollipop-key-tools"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "blst",
@@ -3643,7 +3652,7 @@ dependencies = [
 
 [[package]]
 name = "lollipop-node-manager"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3652,6 +3661,7 @@ dependencies = [
  "getrandom 0.2.17",
  "hex",
  "hmac",
+ "jsonc-parser",
  "libc",
  "lollipop-key-tools",
  "multiaddr",

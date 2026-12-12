@@ -2,6 +2,7 @@
 mod autostart;
 mod beacon_peers;
 pub use autostart::{get_autostart, set_autostart};
+mod console;
 mod ipc;
 mod launch;
 mod logs;

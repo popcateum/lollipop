@@ -4,10 +4,13 @@ use serde::Serialize;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, State, Url};
 use tauri_plugin_opener::OpenerExt;
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-const FEED: Option<&str> = option_env!("LOLLIPOP_UPDATE_URL");
-const KEY: Option<&str> = option_env!("LOLLIPOP_UPDATE_PUBLIC_KEY");
+#[cfg(not(target_os = "macos"))]
+const FEED: &str = "https://github.com/popcateum/lollipop/releases/latest/download/latest.json";
+#[cfg(not(target_os = "macos"))]
+const KEY: &str = include_str!("../../resources/updates/tauri.pub");
 const DEPOSIT_PAGE: Option<&str> = option_env!("LOLLIPOP_DEPOSIT_URL");
 
 fn https(value: Option<&str>) -> Option<Url> {
@@ -31,7 +34,7 @@ pub struct Distribution {
 pub fn get_distribution() -> Distribution {
     Distribution {
         version: env!("CARGO_PKG_VERSION"),
-        updates_enabled: https(FEED).is_some() && KEY.is_some_and(|k| !k.trim().is_empty()),
+        updates_enabled: updates_enabled(),
         deposit_page_enabled: https(DEPOSIT_PAGE).is_some(),
     }
 }
@@ -48,15 +51,65 @@ pub async fn open_deposit_page(app: AppHandle, state: State<'_, Desktop>) -> App
         .map_err(|e| e.to_string())
 }
 
+#[cfg(target_os = "macos")]
+fn sparkle_paths() -> Result<(std::path::PathBuf, std::path::PathBuf)> {
+    let executable = std::env::current_exe()?;
+    let bin = executable
+        .parent()
+        .context("Missing application directory")?;
+    let bundle = bin
+        .parent()
+        .and_then(|contents| contents.parent())
+        .context("Missing macOS bundle")?;
+    let helper = bin.join("lollipop-update");
+    ensure!(
+        bundle.extension().is_some_and(|ext| ext == "app") && helper.is_file(),
+        "Sparkle requires the installed Lollipop.app"
+    );
+    Ok((helper, bundle.to_owned()))
+}
+
+fn updates_enabled() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        sparkle_paths().is_ok()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
+#[cfg(target_os = "macos")]
+async fn sparkle(approved: Option<&str>) -> Result<Option<String>> {
+    let (helper, bundle) = sparkle_paths()?;
+    let mut cmd = tokio::process::Command::new(helper);
+    cmd.arg(bundle);
+    let output = match approved {
+        Some(version) => cmd.arg(version).output().await?,
+        None => tokio::time::timeout(
+            std::time::Duration::from_secs(60),
+            cmd.kill_on_drop(true).output(),
+        )
+        .await
+        .context("Sparkle update check timed out")??,
+    };
+    ensure!(
+        output.status.success(),
+        "Sparkle: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    let version = std::str::from_utf8(&output.stdout)?.trim();
+    Ok((!version.is_empty()).then(|| version.to_owned()))
+}
+
+#[cfg(not(target_os = "macos"))]
 async fn candidate(app: &AppHandle) -> Result<Option<Update>> {
-    let feed = https(FEED).context("서명된 업데이트 피드가 설정되어 있지 않습니다.")?;
-    let key = KEY
-        .filter(|key| !key.trim().is_empty())
-        .context("업데이트 공개키가 필요합니다.")?;
     let update = app
         .updater_builder()
-        .pubkey(key)
-        .endpoints(vec![feed])?
+        .pubkey(KEY.trim())
+        .endpoints(vec![FEED.parse()?])?
+        .timeout(std::time::Duration::from_secs(60))
         .build()?
         .check()
         .await?;
@@ -70,10 +123,18 @@ async fn candidate(app: &AppHandle) -> Result<Option<Update>> {
 }
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> AppResult<Option<String>> {
-    Ok(candidate(&app)
-        .await
-        .map_err(crate::message)?
-        .map(|update| update.version))
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        sparkle(None).await.map_err(crate::message)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(candidate(&app)
+            .await
+            .map_err(crate::message)?
+            .map(|update| update.version))
+    }
 }
 
 #[tauri::command]
@@ -87,36 +148,56 @@ pub async fn apply_update(
     if state.has_session() {
         return Err("열려 있는 키 작업을 먼저 닫으세요.".into());
     }
-    let update = candidate(&app)
-        .await
-        .map_err(crate::message)?
-        .ok_or("설치 가능한 업데이트가 없습니다.")?;
-    if update.version != version {
+    #[cfg(target_os = "macos")]
+    if sparkle(None).await.map_err(crate::message)?.as_deref() != Some(&version) {
         return Err("배포 버전이 바뀌었습니다. 다시 확인하세요.".into());
     }
-    // The updater verifies the pinned publisher signature during download, before any node downtime.
-    let bytes = update
-        .download(|_, _| {}, || {})
-        .await
-        .map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "macos"))]
+    let (update, bytes) = {
+        let update = candidate(&app)
+            .await
+            .map_err(crate::message)?
+            .ok_or("설치 가능한 업데이트가 없습니다.")?;
+        if update.version != version {
+            return Err("배포 버전이 바뀌었습니다. 다시 확인하세요.".into());
+        }
+        let bytes = update
+            .download(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        (update, bytes)
+    };
     let prefs = state.settings.lock().await.clone();
     let client = state.client(&prefs).map_err(crate::message)?;
     state.maintenance.store(true, Ordering::Release);
-    state.logs.clear();
     let result: Result<()> = async {
         let status = client.status().await?;
         ensure!(
             !status.nodes.iter().any(|node| node.ownership_uncertain),
             "이전 서명기의 소유권을 확인한 뒤 업데이트하세요."
         );
-        client.shutdown().await?;
-        update.install(bytes)?;
-        Ok(())
+        // Drain outstanding polls before shutdown. Hold the exclusive lock across
+        // the installer handoff so a late poll or boot service cannot relaunch a node.
+        state.manager_gate.pause().await;
+        let _idle = client.shutdown_and_wait().await?;
+        state.lifecycle.allow_exit.store(true, Ordering::Release);
+        #[cfg(target_os = "macos")]
+        {
+            sparkle(Some(&version)).await?;
+            // Sparkle owns termination and relaunch of the old process.
+            Ok(())
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            update.install(bytes)?;
+            app.restart()
+        }
     }
     .await;
-    if let Err(e) = result {
-        state.maintenance.store(false, Ordering::Release);
-        return Err(crate::message(e));
-    }
-    app.restart()
+    state.lifecycle.allow_exit.store(false, Ordering::Release);
+    state.manager_gate.resume().await;
+    state.maintenance.store(false, Ordering::Release);
+    #[cfg(target_os = "macos")]
+    let _ = app;
+    result.map_err(crate::message)
 }

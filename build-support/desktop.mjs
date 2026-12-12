@@ -25,6 +25,9 @@ mkdirSync(payload, { recursive: true });
 
 run(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
   ['scripts/prepare-sidecars.py', '--target', target]);
+if (target.endsWith('-apple-darwin')) {
+  run('python3', ['build-support/prepare-sparkle.py', target]);
+}
 for (const name of ['gpop', 'poprysm', 'ethstaker-deposit']) {
   const source = join(staging, name + '-' + target + ext);
   const out = join(payload, name + '.gz');

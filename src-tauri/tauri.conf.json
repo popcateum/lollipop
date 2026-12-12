@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lollipop",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "org.popcateum.lollipop",
   "build": {
     "beforeDevCommand": "node build-support/desktop.mjs dev",
@@ -30,6 +30,13 @@
     "active": true,
     "category": "Utility",
     "shortDescription": "Popcateum node manager",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer-header.bmp",
+        "sidebarImage": "icons/installer-sidebar.bmp"
+      }
+    },
     "externalBin": ["binaries/lollipop-node-manager"],
     "resources": {
       "payload/": "payload/",

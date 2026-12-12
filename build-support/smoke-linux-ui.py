@@ -170,6 +170,9 @@ def smoke(args):
                 open_app()
 
             open_app()
+            # The operator walkthrough below uses Korean button labels.
+            script("localStorage.setItem('lollipop.ui.language', 'ko'); location.reload()")
+            wait_until(lambda: script("return document.documentElement.lang === 'ko' && !!document.querySelector('.hero')"))
             settings = invoke("get_settings")
             assert Path(settings["dataDir"]).is_relative_to(Path.home()), settings
             snapshot = invoke("get_snapshot")

@@ -25,6 +25,7 @@
   import LogPanel from './lib/LogPanel.svelte';
   import RehearsalSettings from './lib/RehearsalSettings.svelte';
   import ValidatorLookup from './lib/ValidatorLookup.svelte';
+  import { updates, checkForUpdate } from './lib/updates.svelte';
   import DistributionSettings from './lib/DistributionSettings.svelte';
   import BootService from './lib/BootService.svelte';
   import ProfileSettings from './lib/ProfileSettings.svelte';
@@ -176,6 +177,18 @@
     try { distribution = await getDistribution(); distributionError = ''; }
     catch (reason) { distributionError = errorText(reason); }
   }
+  $effect(() => {
+    if (!desktop || !distribution?.updatesEnabled || !updates.automatic) return;
+    let active = true;
+    const check = async () => {
+      const version = await checkForUpdate();
+      if (active && version) notify(t("설정에서 Lollipop {0} 업데이트를 설치할 수 있습니다.", version));
+    };
+    // Read busy/available inside the callback, outside Svelte effect tracking.
+    const startup = setTimeout(check, 0);
+    const daily = setInterval(check, 24 * 60 * 60 * 1000);
+    return () => { active = false; clearTimeout(startup); clearInterval(daily); };
+  });
   async function quit() {
     try { await requestCompleteExit(); } catch (reason) { notify(errorText(reason), 'error'); }
   }
@@ -236,6 +249,7 @@
   let canStartValidator = $derived(execution?.running && beacon?.running && !wrongChain && !validator?.ownershipUncertain && !!network?.walletReady && !keysBusy && !historyExportBusy && !!settings?.feeRecipient && !!settings?.walletPasswordFile);
   let currentRole = $derived(page === 'execution' || page === 'beacon' || page === 'validator' ? page : null);
   let currentNode = $derived(currentRole ? node(currentRole) : undefined);
+  let apiStarting = $derived(currentRole != null && snapshot?.startingApis?.includes(currentRole));
   let lookupBlocked = $derived(!desktop || !snapshot || !!statusError || busy || !!runtime?.exiting);
   let dataProfile = $derived(settings?.dataDir ?? '');
   let groupStartLabel = $derived(settings?.groupStartValidator ? t("실행·비콘·검증자 시작") : t("실행·비콘 시작"));
@@ -345,7 +359,7 @@
       <section class="panel role-hero" data-role={currentRole}>
         <div class="role-identity">
           <span class="role-icon">{#if currentRole === 'execution'}<Server size={25} />{:else if currentRole === 'beacon'}<Layers3 size={25} />{:else}<ShieldCheck size={25} />{/if}</span>
-          <div><div class="role-title"><h1>{binaries[currentRole]}</h1><span class="state-badge" class:waiting={currentNode?.waitingForSync}>{!currentNode ? 'WAITING' : currentNode.waitingForSync ? t("동기화 대기 중") : currentNode.running ? 'RUNNING' : currentNode.lastError ? 'ERROR' : 'STOPPED'}</span></div>
+          <div><div class="role-title"><h1>{binaries[currentRole]}</h1><span class="state-badge" class:waiting={currentNode?.waitingForSync || apiStarting}>{!currentNode ? 'WAITING' : currentNode.waitingForSync ? t("동기화 대기 중") : apiStarting ? t("API 준비 중") : currentNode.running ? 'RUNNING' : currentNode.lastError ? 'ERROR' : 'STOPPED'}</span></div>
             <p class="subtext">{currentRole === 'execution' ? t("실행 클라이언트") : currentRole === 'beacon' ? t("비콘 클라이언트") : t("검증자 클라이언트")} · PID <span class="mono">{currentNode?.pid ?? '—'}</span>{#if currentRole === 'validator'} {t("· 최근 검증 투표 슬롯")} <span class="mono">{numberText(snapshot?.lastAttestedSlot)}</span>{/if}</p>
             <div class="role-storage"><StorageMetric role={currentRole} {snapshot} /></div>
           </div>
@@ -421,9 +435,9 @@
         {/if}
         {#key currentRole + dataProfile}
           {#if currentRole === 'execution'}
-            <ExecutionConsole profile={dataProfile} available={!!dataProfile && !lookupBlocked && !!currentNode?.running && !snapshot?.startingApis?.includes(currentRole)} />
+            <ExecutionConsole profile={dataProfile} available={!!dataProfile && !lookupBlocked && !!currentNode?.running && !apiStarting} />
           {/if}
-          <ApiQueries role={currentRole} profile={dataProfile} available={!lookupBlocked && !!currentNode?.running && !snapshot?.startingApis?.includes(currentRole)} />
+          <ApiQueries role={currentRole} profile={dataProfile} available={!lookupBlocked && !!currentNode?.running && !apiStarting} />
           {#if currentRole === 'execution'}
             <ExecutionWallet profile={dataProfile} available={!!dataProfile && desktop && !busy && !runtime?.exiting} />
           {/if}
@@ -432,7 +446,7 @@
           <section class="panel sync-panel">
             <div class="heading-icon"><Activity size={20} /><h2>{t("동기화 & 연결")}</h2></div>
             <dl class="connection-details">
-              <div><dt>{t("동기화")}</dt><dd>{snapshot?.startingApis?.includes(currentRole) ? t("API 준비 중") : syncState(currentRole === 'execution' ? snapshot?.executionSyncing : snapshot?.beaconSyncing)}</dd></div>
+              <div><dt>{t("동기화")}</dt><dd>{apiStarting ? t("API 준비 중") : syncState(currentRole === 'execution' ? snapshot?.executionSyncing : snapshot?.beaconSyncing)}</dd></div>
               <div><dt>{t("프로세스")}</dt><dd>{nodeState(currentNode)}</dd></div>
               <div><dt>{currentRole === 'execution' ? t("비콘 노드") : t("실행 노드")}</dt><dd>{nodeState(currentRole === 'execution' ? beacon : execution)}</dd></div>
               <div><dt>{t("네트워크")}</dt><dd>{network?.name ?? t("확인 대기")}</dd></div>

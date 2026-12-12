@@ -53,6 +53,8 @@ pub struct ExecutionOptions {
     #[serde(default)]
     pub sync_mode: SyncMode,
     #[serde(default)]
+    pub archive_mode: bool,
+    #[serde(default)]
     pub history_chain: String,
     pub nat: NatMode,
     pub http_ip: IpAddr,
@@ -209,6 +211,7 @@ impl ClientOptions {
         Self {
             execution: ExecutionOptions {
                 sync_mode: SyncMode::Snap,
+                archive_mode: false,
                 history_chain: String::new(),
                 nat: if isolated_el {
                     NatMode::None
@@ -427,6 +430,7 @@ mod tests {
             exec.remove("nat");
             exec.remove("historyChain");
             exec.remove("syncMode");
+            exec.remove("archiveMode");
             let beacon = old["beacon"].as_object_mut().unwrap();
             beacon.remove("syncMode");
             beacon.remove("enableUpnp");

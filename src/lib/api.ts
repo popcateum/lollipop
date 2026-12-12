@@ -134,6 +134,7 @@ export const checkUpdate = () => invoke<string | null>('check_update');
 export const applyUpdate = (version: string) => invoke<void>('apply_update', { version });
 
 export interface ExecutionOptions {
+  archiveMode: boolean;
   historyChain: string;
   syncMode: 'snap' | 'full'; nat: 'any' | 'upnp' | 'pmp' | 'none';
   httpIp: string; rpcPort: number; enginePort: number; p2pPort: number; discoveryPort: number;

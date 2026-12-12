@@ -16,11 +16,16 @@
   const listId = $props.id();
   let suggest = $state(false), active = $state(-1);
   let prefix = $derived(command.trimStart().toLowerCase());
-  let matches = $derived(suggest && available && !pending && /^[a-z0-9_]+$/.test(prefix) && !rpcMethods.some(m => m === command.trimStart())
+  let matches = $derived(suggest && available && !pending && /^[a-z0-9_.]+$/.test(prefix) && !rpcMethods.some(m => m === command.trimStart() || (m.includes('.') && m.toLowerCase() === prefix))
     ? rpcMethods.filter(method => method.toLowerCase().startsWith(prefix)) : []);
   function choose(method: string) {
-    command = method + ' '; suggest = false; active = -1;
-    input.focus(); input.setSelectionRange(command.length, command.length);
+    command = method.includes('.') ? method : method + ' ';
+    suggest = false; active = -1;
+    const cursorPosition = method.endsWith('()') ? command.length - 1 : command.length;
+    void tick().then(() => {
+      input.focus();
+      input.setSelectionRange(cursorPosition, cursorPosition);
+    });
   }
   function navigate(event: KeyboardEvent) {
     if (event.isComposing) return;
@@ -70,7 +75,7 @@
   <div class="panel-header"><div class="heading-icon"><Terminal size={19} /><h2 id="console-title">{t("RPC 콘솔")}</h2></div>
     {#if entries.length}<button class="text-button" disabled={pending} onclick={() => { entries = []; cursor = 0; draft = ''; }}>{t("기록 지우기")}</button>{/if}
   </div>
-  <p class="help">{available ? t("메서드를 입력하면 후보가 표시됩니다. ↑·↓로 이동하고 Tab 또는 Enter로 선택한 뒤 JSON 배열로 매개변수를 입력하세요.") : t("실행 노드를 시작하면 RPC 명령을 입력할 수 있습니다.")}</p>
+  <p class="help">{available ? t("eth.blockNumber로 현재 블록 높이를, eth.getBlock(100)으로 100번 블록을 조회하세요. eth. 또는 eth_를 입력하면 명령 후보가 표시됩니다.") : t("실행 노드를 시작하면 RPC 명령을 입력할 수 있습니다.")}</p>
   {#if entries.length}
     <div class="console-output" role="log" aria-label={t("콘솔 응답")} bind:this={output}>
       {#each entries as entry}
@@ -85,7 +90,7 @@
         aria-controls={listId} aria-activedescendant={matches.length && active >= 0 ? listId + '-' + active : undefined}
         bind:this={input} bind:value={command} oninput={() => { suggest = true; active = -1; cursor = entries.length; }}
         onkeydown={navigate} onblur={() => suggest = false} onfocus={() => { active = -1; suggest = true; }}
-        placeholder={'eth_getBlockByNumber ["latest", false]'} maxlength="131072" disabled={!available || pending}
+        placeholder="eth.getBlock(100)" maxlength="131072" disabled={!available || pending}
         spellcheck="false" autocomplete="off" autocapitalize="off" />
       <div id={listId} class="rpc-suggestions" role="listbox" aria-label={t("RPC 메서드 후보")} hidden={!matches.length}>
         {#each matches as method, i (method)}

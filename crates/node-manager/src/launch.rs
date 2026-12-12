@@ -36,6 +36,9 @@ pub fn execution(cmd: &mut Command, network: &NetworkProfile, dir: &Path, jwt: &
         .args(["--syncmode", p.sync_mode.flag(), "--nat", p.nat.flag()])
         .arg("--maxpeers")
         .arg(p.max_peers.to_string());
+    if p.archive_mode {
+        cmd.args(["--gcmode", "archive", "--history.state", "0"]);
+    }
     if !p.history_chain.is_empty() {
         cmd.arg("--history.chain").arg(&p.history_chain);
     }
@@ -54,8 +57,17 @@ pub fn execution(cmd: &mut Command, network: &NetworkProfile, dir: &Path, jwt: &
 
 pub fn beacon(cmd: &mut Command, network: &NetworkProfile, dir: &Path, jwt: &Path) {
     let p = &network.clients.beacon;
+    #[cfg(windows)]
+    let dir = {
+        // Poprysm v7.3.3 appends "/beaconchain.db" using Go's path.Join.
+        // A slash is invalid in a verbatim Windows path. Resolve the relative
+        // DB path in the existing beacon directory, including on UNC volumes.
+        cmd.current_dir(dir);
+        Path::new(".")
+    };
     cmd.args(["beacon", "--accept-terms-of-use", "--datadir"])
         .arg(dir)
+        .arg("--disable-log-colors")
         .arg("--execution-endpoint")
         .arg(format!(
             "http://127.0.0.1:{}",

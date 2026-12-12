@@ -19,6 +19,7 @@ fn paths(root: &Path, role: Role) -> (PathBuf, PathBuf) {
 pub struct Writer {
     role: Role,
     fatal: Option<String>,
+    beacon_stderr: String,
     path: PathBuf,
     previous: PathBuf,
     file: Option<File>,
@@ -34,6 +35,7 @@ impl Writer {
         Ok(Arc::new(Mutex::new(Self {
             role,
             fatal: None,
+            beacon_stderr: String::new(),
             path,
             previous,
             file: Some(file),
@@ -44,7 +46,7 @@ impl Writer {
     fn line(&mut self, source: &str, bytes: &[u8]) -> Result<()> {
         let text = String::from_utf8_lossy(bytes);
         let text = text.trim_end_matches(['\r', '\n']);
-        if self.role == Role::Execution {
+        if matches!(self.role, Role::Execution | Role::Beacon) {
             // gpop's Fatalf writes plain text to stdout/stderr even in JSON log mode.
             if let Some(reason) = text
                 .strip_prefix("Fatal: ")
@@ -58,6 +60,11 @@ impl Writer {
                         .take(512)
                         .collect(),
                 );
+            } else if self.role == Role::Beacon && source == "stderr" && !text.trim().is_empty() {
+                // Poprysm also prints plain CLI/startup errors directly to stderr.
+                self.beacon_stderr.clear();
+                self.beacon_stderr
+                    .extend(text.trim().chars().filter(|c| !c.is_control()).take(512));
             }
         }
         if self.file.is_none() {
@@ -126,7 +133,10 @@ impl ProcessLog {
         {
             self.readers.abort();
         }
-        self.writer.lock().ok()?.fatal.take()
+        let mut writer = self.writer.lock().ok()?;
+        writer.fatal.take().or_else(|| {
+            (!writer.beacon_stderr.is_empty()).then(|| std::mem::take(&mut writer.beacon_stderr))
+        })
     }
 }
 

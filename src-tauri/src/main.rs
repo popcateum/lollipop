@@ -704,13 +704,15 @@ async fn close_key_session(state: State<'_, Desktop>, id: String) -> AppResult<(
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             lifecycle::show(app);
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config_file = app.path().app_config_dir()?.join("settings.json");
             let data = app.path().app_local_data_dir()?;

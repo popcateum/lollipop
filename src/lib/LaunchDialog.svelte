@@ -77,8 +77,12 @@
             <label><input type="checkbox" bind:checked={el.noDiscovery} disabled={network.isolatedExecution} /> {t("피어 탐색 끄기")} <small>--nodiscover</small></label>
             <label><input type="checkbox" bind:checked={el.jsonLogs} /> {t("JSON 로그")} <small>--log.format json</small></label>
           </div>
-          <details class="advanced-options" open={!!network.clients.execution.historyChain}>
-            <summary>{t("체인 이력 보관 기준 (고급)")}</summary>
+          <details class="advanced-options" open={network.clients.execution.archiveMode || !!network.clients.execution.historyChain}>
+            <summary>{t("이력 보관 고급 설정")}</summary>
+            <div class="launch-checks">
+              <label><input type="checkbox" bind:checked={el.archiveMode} /> {t("아카이브 모드")} <small>--gcmode archive · --history.state 0</small></label>
+            </div>
+            <p class="help">{t("과거 잔액과 컨트랙트 상태를 보관하며 디스크 사용량이 늘어납니다. 제네시스부터 보관하려면 새 프로필에서 전체(full) 동기화와 블록 이력 all을 선택하세요. 기존 DB에서는 이미 삭제된 상태를 복구할 수 없습니다.")}</p>
             <div class="launch-fields">
               <label class="wide-field">{t("보관 시작 블록 또는 all")}
                 <input bind:value={el.historyChain} spellcheck="false" autocapitalize="none" placeholder={t("gpop 기본값 (all)")} />

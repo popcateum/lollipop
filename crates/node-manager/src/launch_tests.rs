@@ -35,6 +35,38 @@ fn execution_history_policy_survives_restart_and_reaches_gpop() -> Result<()> {
 }
 
 #[test]
+fn archive_mode_persists_and_controls_state_retention_independently_of_block_history() -> Result<()>
+{
+    let profile = tempfile::tempdir()?;
+    let mut network = NetworkProfile::load(profile.path())?;
+    assert!(!network.clients.execution.archive_mode);
+    network.clients.execution.history_chain = "all".into();
+    for enabled in [true, false] {
+        network.clients.execution.archive_mode = enabled;
+        network.clients.save(profile.path())?;
+        network = NetworkProfile::load(profile.path())?;
+        let mut cmd = Command::new("gpop");
+        launch::execution(
+            &mut cmd,
+            &network,
+            profile.path(),
+            &profile.path().join("jwt"),
+        );
+        let args = cmd.as_std().get_args().collect::<Vec<_>>();
+        let flag = |name: &str| {
+            args.windows(2)
+                .find(|pair| pair[0] == name)
+                .and_then(|pair| pair[1].to_str())
+        };
+        assert_eq!(flag("--gcmode"), enabled.then_some("archive"));
+        assert_eq!(flag("--history.state"), enabled.then_some("0"));
+        assert_eq!(flag("--history.chain"), Some("all"));
+        assert_eq!(flag("--syncmode"), Some("snap"));
+    }
+    Ok(())
+}
+
+#[test]
 fn checkpoint_url_in_beacon_arguments_follows_the_saved_profile() -> Result<()> {
     let profile = tempfile::tempdir()?;
     let mut network = NetworkProfile::load(profile.path())?;
@@ -311,6 +343,63 @@ async fn pinned_clients_accept_generated_arguments() -> Result<()> {
             "{role} rejected Lollipop launch arguments: {output}"
         );
     }
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires LOLLIPOP_BUNDLED_NODES with native pinned poprysm"]
+async fn pinned_beacon_opens_database_in_canonical_profile() -> Result<()> {
+    use std::{fs, process::Stdio, time::Duration};
+
+    let bins = PathBuf::from(
+        std::env::var_os("LOLLIPOP_BUNDLED_NODES").context("set LOLLIPOP_BUNDLED_NODES")?,
+    );
+    let binary = bins
+        .join(format!("poprysm{}", std::env::consts::EXE_SUFFIX))
+        .canonicalize()
+        .with_context(|| format!("locate bundled Poprysm in {}", bins.display()))?;
+    lollipop_key_tools::verify_binary("poprysm", &binary)?;
+    let profile = tempfile::tempdir().context("create temporary profile")?;
+    let dir = profile.path().join("한글 profile").join("beacon");
+    fs::create_dir_all(&dir).context("create beacon directory")?;
+    // Mirror Manager::new, which gives the launcher a verbatim path on Windows.
+    let dir = dir.canonicalize().context("resolve beacon directory")?;
+    let jwt = profile.path().join("jwt.hex");
+    fs::write(&jwt, "11".repeat(32))?;
+    let log = profile.path().join("beacon.log");
+
+    // Poprysm requests the checkpoint only after it has opened and migrated
+    // the database. Hold the request locally so the test never joins mainnet.
+    let checkpoint = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
+    let mut network = NetworkProfile::default();
+    network.clients.beacon.checkpoint_sync_url = format!("http://{}", checkpoint.local_addr()?);
+    network.clients.beacon.no_discovery = true;
+    let mut command = Command::new(binary);
+    launch::beacon(&mut command, &network, &dir, &jwt);
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(fs::File::create(&log)?)
+        .kill_on_drop(true)
+        .spawn()
+        .with_context(|| format!("launch Poprysm in {}", dir.display()))?;
+    tokio::select! {
+        connection = tokio::time::timeout(Duration::from_secs(30), checkpoint.accept()) => {
+            // Reap the fixture process before removing its database on Windows.
+            child.kill().await?;
+            connection.context("timed out waiting for checkpoint request")??;
+        }
+        exit = child.wait() => {
+            anyhow::bail!("beacon exited before requesting checkpoint ({}): {}", exit?, fs::read_to_string(&log)?);
+        }
+    }
+    ensure!(
+        fs::metadata(dir.join("beaconchaindata").join("beaconchain.db"))
+            .context("locate database under the selected profile")?
+            .len()
+            > 0,
+        "Poprysm did not initialize the database in the chosen beacon directory"
+    );
     Ok(())
 }
 
