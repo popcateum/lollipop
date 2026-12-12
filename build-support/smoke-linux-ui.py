@@ -200,7 +200,9 @@ def smoke(args):
                 selector = ".app-header button[title=" + json.dumps(title, ensure_ascii=False) + "]"
                 click("css selector", selector)
                 wait_until(lambda: script("return document.querySelector('.app-header button[aria-current=page]')?.title", []) == title)
-                assert script("return document.querySelector('main h1').textContent.length > 0 && document.documentElement.scrollWidth <= innerWidth"), title
+                heading = ".wallet-hero h2" if title == "지갑" else "main h1"
+                assert wait_until(lambda: script("return !!document.querySelector(arguments[0])?.textContent.trim()", [heading])), title
+                assert script("return document.documentElement.scrollWidth <= innerWidth"), title
             print("Native navigation passed:", ", ".join(titles), flush=True)
         finally:
             if session:

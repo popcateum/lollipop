@@ -2,6 +2,10 @@
 
 Windows, macOS, Linux용 Popcateum 노드 관리 앱입니다. Svelte + TypeScript + Vite 화면을 Tauri 2로 패키징하고 독립 Rust 관리자가 `gpop`, `poprysm beacon`, `poprysm validator`를 실행합니다. 앱을 다시 열어 같은 노드의 동기화 상태와 로그를 볼 수 있습니다.
 
+[최신 설치 파일 다운로드](https://github.com/popcateum/lollipop/releases/latest) · [운영 가이드](docs/operations.md)
+
+설정 → 앱 버전에서 자동 확인을 켜거나 끌 수 있습니다. 설치를 승인하면 현재 프로필의 검증자, 비콘, 실행 노드를 순서대로 정상 종료한 뒤 업데이트합니다. macOS는 Sparkle을, Windows와 Linux는 Tauri Updater를 사용합니다.
+
 ![Lollipop 개요 화면에서 실행 노드와 비콘 노드의 동기화 상태, 검증자의 대기 상태, 최근 로그를 확인하는 모습](docs/screenshots/overview.png)
 
 **지갑** 탭에서 기존 실행 계정과 POP 잔액을 확인하거나 복구 문구·개인키·암호화 키 파일을 가져올 수 있습니다. **검증자 → 검증자 예치**에서 공개 예치 파일을 확인하고 연결한 지갑으로 신규 예치 거래를 전송합니다. **예치 거래 확인**에서 해시나 전송 내역을 선택하면 블록 확인 수와 검증자별 예치 결과를 볼 수 있습니다. [지갑 및 검증자 사용법](docs/operations.md)
