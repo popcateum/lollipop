@@ -13,8 +13,7 @@ pub fn verify_binary(name: &str, path: &Path) -> Result<()> {
         path.is_absolute(),
         "Expected an absolute bundled executable path"
     );
-    let releases: serde_json::Value =
-        serde_json::from_str(include_str!("../../../resources/releases.json"))?;
+    let releases: serde_json::Value = serde_json::from_str(crate::BUNDLED_RELEASES)?;
     let target = match env!("LOLLIPOP_TARGET") {
         "x86_64-pc-windows-gnu" => "x86_64-pc-windows-msvc",
         other => other,

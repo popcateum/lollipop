@@ -10,6 +10,7 @@ mod session;
 mod wallet;
 
 pub use artifacts::verify_binary;
+pub const BUNDLED_RELEASES: &str = include_str!(concat!(env!("OUT_DIR"), "/releases.json"));
 #[cfg(feature = "key-sessions")]
 pub use deposits::{public_deposit_file, DepositTerms, PublicDeposit};
 #[cfg(feature = "key-sessions")]

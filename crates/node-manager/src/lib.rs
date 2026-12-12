@@ -372,9 +372,9 @@ fn release_id() -> &'static str {
     use std::sync::OnceLock;
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| {
-        hex::encode(Sha256::digest(include_bytes!(
-            "../../../resources/releases.json"
-        )))
+        hex::encode(Sha256::digest(
+            lollipop_key_tools::BUNDLED_RELEASES.as_bytes(),
+        ))
     })
 }
 

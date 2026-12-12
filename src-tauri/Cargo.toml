@@ -47,4 +47,4 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication"] }
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
-tauri-plugin-updater = "2"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }

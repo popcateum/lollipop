@@ -1,6 +1,7 @@
 // Tauri runs this hook before starting Vite or compiling the desktop executable.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,12 +29,19 @@ run(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
 if (target.endsWith('-apple-darwin')) {
   run('python3', ['build-support/prepare-sparkle.py', target]);
 }
+const signedManifest = process.env.LOLLIPOP_SIGNED_MANIFEST;
+const manifest = signedManifest || join(root, 'resources', 'releases.json');
+copyFileSync(manifest, join(payload, 'packaged-releases.json'));
+const platform = target === 'x86_64-pc-windows-gnu' ? 'x86_64-pc-windows-msvc' : target;
+const entries = JSON.parse(readFileSync(manifest, 'utf8')).targets[platform];
 for (const name of ['gpop', 'poprysm', 'ethstaker-deposit']) {
-  const source = join(staging, name + '-' + target + ext);
+  const source = signedManifest ? join(dirname(signedManifest), name) : join(staging, name + '-' + target + ext);
+  const bytes = readFileSync(source);
+  if (createHash('sha256').update(bytes).digest('hex') !== entries[name].binarySha256) {
+    throw new Error('Packaged client hash mismatch: ' + name);
+  }
   const out = join(payload, name + '.gz');
-  // Pack the verified upstream bytes as data. Packaging/signing the desktop app
-  // must not rewrite the Mach-O signature and invalidate the upstream hash.
-  writeFileSync(out + '.tmp', gzipSync(readFileSync(source), { level: 1 }));
+  writeFileSync(out + '.tmp', gzipSync(bytes, { level: 1 }));
   renameSync(out + '.tmp', out);
 }
 const flags = ['build', '--locked', '-p', 'lollipop-node-manager', '--bin', 'lollipop-node-manager'];

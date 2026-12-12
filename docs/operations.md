@@ -160,3 +160,12 @@ macOS는 CPU별 Sparkle 피드와 EdDSA 서명을 사용한다. Windows x64 NSIS
 ## 격리된 시험
 
 일반 테스트는 운영 포트의 기존 노드나 지갑에 연결하지 않는다. 저장소의 `packaged` 통합 시험은 별도의 Linux 네트워크 네임스페이스에서 검증된 실제 실행 파일을 사용한다. 키 도구의 통합 시험은 임시 홈과 폐기할 키를 사용한다. 이 시험에는 호스트의 클립보드나 운영 지갑을 연결하지 않는다. 시험 파일 상단의 실행 조건을 따른다. [노드 통합 시험](../crates/node-manager/tests/packaged.rs) · [키 도구 통합 시험](../crates/key-tools/tests/bundled_tools.rs)
+
+## 정식 릴리즈 만들기
+
+1. 버전을 맞추고 Desktop 워크플로에서 Windows x64 NSIS, Linux amd64·arm64 Debian 패키지를 검증한다. 설치 파일 이름은 `Lollipop_<버전>_x64-setup.exe`, `Lollipop_<버전>_amd64.deb`, `Lollipop_<버전>_arm64.deb`로 맞춘다.
+2. Mac에서 CPU별로 `python3 build-support/sign-macos-components.py <Rust 타깃> <서명 작업 폴더> --identity "<Developer ID Application>"`을 실행한다. 원본 해시를 확인하고 Developer ID로 서명한 복사본의 해시를 기록한다. PyInstaller가 내장 Python을 로드할 수 있도록 예치 키 도구에만 라이브러리 검증 예외를 적용한다.
+3. `LOLLIPOP_TARGET`, `APPLE_SIGNING_IDENTITY`, `LOLLIPOP_SIGNED_MANIFEST=<서명 작업 폴더 절대경로>/packaged-releases.json`을 설정하고 `npm run tauri -- build --target <Rust 타깃> --bundles app`으로 빌드한다. `build-support/verify-package.py`에 같은 매니페스트를 `--signed-manifest`로 전달해 검증한다.
+4. `python3 build-support/notarize-macos.py <Lollipop.app> <배포 폴더>/Lollipop_<버전>_macos_<arm64 또는 x86_64>.zip --identity "<Developer ID Application>" --profile "<notarytool 프로필>"`로 Sparkle 내부 도구까지 서명하고 Apple 공증 티켓을 첨부한다.
+5. 검증한 다섯 패키지를 배포 폴더에 모은다. `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`를 설정하고 `python3 build-support/release-feeds.py <배포 폴더> --sparkle-bin <Sparkle 도구의 bin 폴더> --tauri-key <Tauri 개인키 파일>`로 패키지와 피드를 서명한다. Sparkle 개인키는 키체인의 `org.popcateum.lollipop` 계정을 사용한다. 두 개인키는 릴리즈 간에 유지하고 별도로 백업한다.
+6. `v<버전>` GitHub Release 초안에 패키지·서명·피드·체크섬을 모두 올린 뒤 최신 정식 릴리즈로 게시한다. 게시 후 앱의 설정에서 업데이트를 확인한다.

@@ -25,7 +25,7 @@
       "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'"
     }
   },
-  "plugins": { "updater": { "pubkey": "" } },
+  "plugins": { "updater": { "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDODIyRDIwNkMyRjc3MUQKUldRZGR5OXNJQzJDek5zK3h1WFgvRDhiWjlVaEphWEFhb0xXMEdjNHZ1Q0x1RE1UaDl3MDE4M3cK", "requireSignedVersion": true } },
   "bundle": {
     "active": true,
     "category": "Utility",

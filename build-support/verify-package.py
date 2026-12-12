@@ -25,6 +25,7 @@ def main():
     parser.add_argument("target")
     parser.add_argument("--inspect-only", action="store_true",
                         help="verify layout and payload hashes on a host that cannot run the installed CPU/OS")
+    parser.add_argument("--signed-manifest", type=Path, help="manifest produced from verified upstream macOS clients")
     args = parser.parse_args()
     installed = args.directory.resolve()
     manifest = json.loads((ROOT / "resources/releases.json").read_text())
@@ -32,6 +33,13 @@ def main():
     if json.loads(packaged_manifest.read_text()) != manifest:
         raise ValueError("Packaged release manifest differs from the source lock")
     payload = packaged_manifest.parent / "payload"
+    expected = json.loads(args.signed_manifest.read_text()) if args.signed_manifest else manifest
+    if json.loads((payload / "packaged-releases.json").read_text()) != expected:
+        raise ValueError("Packaged client hashes do not match this build")
+    if args.signed_manifest:
+        for name, entry in expected["targets"][args.target].items():
+            if entry["upstreamBinarySha256"] != manifest["targets"][args.target][name]["binarySha256"]:
+                raise ValueError(f"{name}: unrecognized upstream binary")
     suffix = ".exe" if "windows" in args.target else ""
     manager = unique(installed.rglob("lollipop-node-manager" + suffix), "manager")
     gui = unique(installed.rglob("lollipop" + suffix), "desktop executable")
@@ -42,7 +50,7 @@ def main():
         if not args.inspect_only:
             subprocess.run([manager, "--version"], cwd=temp, env=env, check=True, timeout=30)
         release_target = "x86_64-pc-windows-msvc" if args.target == "x86_64-pc-windows-gnu" else args.target
-        for name, release in manifest["targets"][release_target].items():
+        for name, release in expected["targets"][release_target].items():
             binary = Path(temp) / (name + suffix)
             with gzip.open(payload / (name + ".gz"), "rb") as src, binary.open("wb") as dst:
                 shutil.copyfileobj(src, dst)

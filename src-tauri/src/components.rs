@@ -18,7 +18,7 @@ pub struct Components {
 
 impl Components {
     pub fn new(data: &Path, resources: &Path) -> Self {
-        let release = Sha256::digest(include_bytes!("../../resources/releases.json"));
+        let release = Sha256::digest(lollipop_key_tools::BUNDLED_RELEASES.as_bytes());
         let directory = data
             .join("components")
             .join(format!("{}-{release:x}", env!("LOLLIPOP_TARGET")));

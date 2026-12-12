@@ -9,8 +9,6 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 #[cfg(not(target_os = "macos"))]
 const FEED: &str = "https://github.com/popcateum/lollipop/releases/latest/download/latest.json";
-#[cfg(not(target_os = "macos"))]
-const KEY: &str = include_str!("../../resources/updates/tauri.pub");
 const DEPOSIT_PAGE: Option<&str> = option_env!("LOLLIPOP_DEPOSIT_URL");
 
 fn https(value: Option<&str>) -> Option<Url> {
@@ -107,7 +105,6 @@ async fn sparkle(approved: Option<&str>) -> Result<Option<String>> {
 async fn candidate(app: &AppHandle) -> Result<Option<Update>> {
     let update = app
         .updater_builder()
-        .pubkey(KEY.trim())
         .endpoints(vec![FEED.parse()?])?
         .timeout(std::time::Duration::from_secs(60))
         .build()?
