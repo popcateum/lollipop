@@ -66,6 +66,47 @@ async fn owned_pid(
     Ok(pid)
 }
 
+async fn check_mainnet_forks(http: &reqwest::Client, bins: &Path) -> Result<()> {
+    let output = tokio::process::Command::new(bins.join("gpop"))
+        .args(["--mainnet", "dumpgenesis"])
+        .output()
+        .await?;
+    ensure!(
+        output.status.success(),
+        "gpop could not export mainnet genesis"
+    );
+    let genesis: Value = serde_json::from_slice(&output.stdout)?;
+    let config = &genesis["config"];
+    ensure!(
+        config["builderContractsEpoch"] == 11_000,
+        "wrong Popsicle epoch"
+    );
+    ensure!(
+        config["amsterdamTime"] == 1_798_056_258,
+        "wrong Amsterdam time"
+    );
+
+    let schedule: Value = http
+        .get("http://127.0.0.1:33500/eth/v1/config/fork_schedule")
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let forks = schedule["data"]
+        .as_array()
+        .context("missing beacon fork schedule")?;
+    for (epoch, version) in [("11000", "0x909ca70a"), ("11010", "0x909ca70b")] {
+        ensure!(
+            forks
+                .iter()
+                .any(|fork| fork["epoch"] == epoch && fork["current_version"] == version),
+            "missing beacon fork {version} at epoch {epoch}: {schedule}"
+        );
+    }
+    Ok(())
+}
+
 async fn exercise(profile: &Path, bins: &Path, manager: &Path) -> Result<()> {
     let connect = || ManagerClient::new(profile.into(), manager.into(), bins.into());
     let first = connect();
@@ -151,6 +192,7 @@ async fn exercise(profile: &Path, bins: &Path, manager: &Path) -> Result<()> {
             .to_owned())
     })
     .await?;
+    check_mainnet_forks(&http, bins).await?;
     let el_logs = first.logs(Role::Execution, 100).await?;
     let bn_logs = first.logs(Role::Beacon, 100).await?;
     ensure!(

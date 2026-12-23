@@ -154,24 +154,41 @@ def make_network(work, profile, bins, compiler, deposits):
                                 "byzantiumBlock", "constantinopleBlock", "petersburgBlock",
                                 "istanbulBlock", "muirGlacierBlock", "berlinBlock", "londonBlock",
                                 "popsongBlock", "popcornBlock")}
-    cfg.update(chainId=CHAIN_ID, terminalTotalDifficulty=10**14, ethash={})
+    cfg.update(chainId=CHAIN_ID, terminalTotalDifficulty=0, shanghaiTime=0, ethash={})
     el = network / "el.json"
-    el.write_text(json.dumps(dict(config=cfg, difficulty="0x20000", gasLimit="0x1c9c380", alloc={})))
+    # Poprysm polls get_deposit_count() even with a preloaded genesis. The test
+    # contract returns the eight genesis deposits as ABI-encoded little-endian bytes.
+    deposit = dict(balance="0x0", code="0x60206000526008602052600860f81b60405260606000f3")
+    el.write_text(json.dumps(dict(config=cfg, difficulty="0x0", timestamp=hex(int(time.time())),
+                                  gasLimit="0x1c9c380", alloc={DEPOSIT: deposit})))
     anchor_db = work / "anchor"
     run(bins / "gpop", "--datadir", anchor_db, "init", el)
+    # A genesis-only gpop reports an unfinished transaction index. Produce real
+    # blocks before starting the manager so its normal sync checks can pass.
     result = run(bins / "gpop", "--verbosity", "0", "--datadir", anchor_db, "--networkid", CHAIN_ID,
-                 "--nodiscover", "--maxpeers", "0", "--port", "0", "--nat", "none", "--authrpc.port", "0",
-                 "--exec", "eth.getBlock(0).hash", "console")
-    block_hash = re.search(r"0x[0-9a-f]{64}", result)[0]
+                 "--dev", "--dev.period", "1", "--authrpc.port", "0",
+                 "--exec", "admin.sleepBlocks(2, 15); if (eth.blockNumber > 0) eth.getBlock(0).hash", "console")
+    match = re.search(r"0x[0-9a-f]{64}", result)
+    if not match:
+        raise RuntimeError("gpop failed to produce the initial rehearsal blocks")
+    block_hash = match[0]
+    execution = profile / "execution"
+    execution.mkdir()
+    (anchor_db / "gpop").rename(execution / "gpop")
+    (execution / ".lollipop-genesis").write_text(digest(el))
     consensus = network / "consensus.yaml"
     config = dict(CONFIG_NAME="lollipop-isolated-attestation", PRESET_BASE="mainnet",
                   MIN_GENESIS_ACTIVE_VALIDATOR_COUNT=8, MIN_GENESIS_TIME=0, GENESIS_DELAY=1,
                   GENESIS_FORK_VERSION=FORK, ALTAIR_FORK_VERSION="0x110004bd", ALTAIR_FORK_EPOCH=100,
                   BELLATRIX_FORK_VERSION=EXIT_FORK, BELLATRIX_FORK_EPOCH=110,
-                  CAPELLA_FORK_VERSION="0x130004bd", CAPELLA_FORK_EPOCH=2**64-1, SECONDS_PER_SLOT=3,
+                  SECONDS_PER_SLOT=3,
                   SECONDS_PER_ETH1_BLOCK=2, ETH1_FOLLOW_DISTANCE=4, DEPOSIT_CHAIN_ID=CHAIN_ID,
                   DEPOSIT_NETWORK_ID=CHAIN_ID, DEPOSIT_CONTRACT_ADDRESS=DEPOSIT,
-                  TERMINAL_TOTAL_DIFFICULTY=str(10**14))
+                  TERMINAL_TOTAL_DIFFICULTY="0")
+    # Use distinct versions and finite epochs so Poprysm can compute future fork slots.
+    for index, fork in enumerate(("CAPELLA", "DENEB", "ELECTRA", "FULU", "GLOAS", "HEZE")):
+        config[f"{fork}_FORK_VERSION"] = f"0x{0x13 + index:02x}0004bd"
+        config[f"{fork}_FORK_EPOCH"] = 120 + 10 * index
     # Prysm's YAML loader accepts fork fields as an unquoted 0x-prefixed byte sequence.
     consensus.write_text("".join(f"{key}: {v if key.endswith('_FORK_VERSION') else json.dumps(v)}\n"
                                  for key, v in config.items()))
@@ -187,6 +204,16 @@ def make_network(work, profile, bins, compiler, deposits):
                     depositAddress=DEPOSIT, depositBlock=0, ports=PORTS, elGenesis=asset(el),
                     beaconConfig=asset(consensus), beaconGenesis=asset(state))
     (network / "network.json").write_text(json.dumps(manifest))
+    # This network has a single beacon. Publishing must not wait for a remote peer.
+    options = dict(
+        execution=dict(httpIp="127.0.0.1", rpcPort=PORTS["executionRpc"], enginePort=PORTS["engine"],
+                       p2pPort=PORTS["executionP2p"], discoveryPort=PORTS["executionP2p"],
+                       maxPeers=0, noDiscovery=True, jsonLogs=False),
+        beacon=dict(httpIp="127.0.0.1", restPort=PORTS["beaconRest"], grpcPort=PORTS["beaconGrpc"],
+                    metricsPort=PORTS["beaconMetrics"], tcpPort=PORTS["beaconTcp"], udpPort=PORTS["beaconUdp"],
+                    quicPort=PORTS["beaconTcp"], maxPeers=100, noDiscovery=True,
+                    subscribeAllSubnets=False, advanced={"min-sync-peers": 0}))
+    (profile / "client-options.json").write_text(json.dumps(options))
     return consensus, block_hash
 
 
@@ -196,7 +223,7 @@ def find_attestation(done, indexes):
         if slot in done:
             continue
         try:
-            attestations = beacon(f"/eth/v1/beacon/blocks/{slot}/attestations")
+            attestations = beacon(f"/eth/v2/beacon/blocks/{slot}/attestations")
         except OSError:
             continue  # Skipped slot, or its block has not arrived yet.
         for attestation in attestations:
@@ -228,7 +255,7 @@ def exercise(work, bins, manager, compiler):
                "--datadir", work / "producer-data", "--wallet-dir", work / "producer-wallet",
                "--wallet-password-file", password, "--suggested-fee-recipient", FEE,
                "--chain-config-file", consensus, "--beacon-rpc-provider", f"127.0.0.1:{PORTS['beaconGrpc']}",
-               "--beacon-rpc-gateway-provider", f"127.0.0.1:{PORTS['beaconRest']}", "--monitoring-port", "18082")
+               "--beacon-rest-api-provider", f"http://127.0.0.1:{PORTS['beaconRest']}", "--monitoring-port", "18082")
         validators = wait("active genesis validators",
                           lambda: beacon("/eth/v1/beacon/states/head/validators?status=active_ongoing"), 100)
         indexes = {int(v["index"]) for v in validators if v["validator"]["pubkey"][2:].lower() in keys}

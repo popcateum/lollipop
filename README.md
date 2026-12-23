@@ -25,7 +25,9 @@ npm run tauri -- dev
 
 ## 내장 클라이언트
 
-2026-12-09 기준 gpop **v1.17.12**, Poprysm **v7.3.3**을 내장합니다. Windows x64, macOS x64·ARM64, Linux x64·ARM64의 공식 바이너리와 SHA-256을 [릴리스 목록](resources/releases.json)에 고정했습니다. 설치본에는 압축된 실행 파일이 포함되어, 실행 시 별도 다운로드 없이 검증·압축 해제합니다. 예치 키 도구는 EthStaker Deposit CLI v1.3.0입니다.
+Lollipop **1.0.1**에는 gpop **v1.17.13**과 Poprysm **v7.3.5**가 들어 있습니다. 메인넷에서는 Popsicle과 Glamsterdam 전환을 위해 슬롯 352,000(2026년 12월 24일 04:32:18 KST) 전에 두 클라이언트를 함께 업데이트하세요. [업데이트 절차와 포크 일정](docs/operations.md#내장-클라이언트-업데이트)
+
+Windows x64, macOS x64·ARM64, Linux x64·ARM64의 공식 바이너리와 SHA-256을 [릴리스 목록](resources/releases.json)에 고정했습니다. 설치본에는 압축된 실행 파일이 포함되어, 실행 시 별도 다운로드 없이 검증·압축 해제합니다. 예치 키 도구는 EthStaker Deposit CLI v1.3.0입니다.
 
 ## 문서
 

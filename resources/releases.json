@@ -3,11 +3,11 @@
   "projects": {
     "gpop": {
       "repository": "popcateum/go-popcateum",
-      "tag": "v1.17.12"
+      "tag": "v1.17.13"
     },
     "poprysm": {
       "repository": "popcateum/poprysm",
-      "tag": "v7.3.3"
+      "tag": "v7.3.5"
     },
     "ethstaker-deposit": {
       "repository": "ethstaker/ethstaker-deposit-cli",
@@ -17,16 +17,16 @@
   "targets": {
     "x86_64-apple-darwin": {
       "gpop": {
-        "archive": "gpop-darwin-amd64-1.17.12.tar.gz",
-        "sha256": "e02eaf4ce0225a193e352983e4b1de7a143390775038ca4299b8135c2e3da593",
+        "archive": "gpop-darwin-amd64-1.17.13.tar.gz",
+        "sha256": "477550778562785ff3f22accd541f402177808c6ef2ffcde2511505d43d1cde9",
         "member": "gpop",
-        "binarySha256": "a25efd0e739d55aa4889959211704f3dca6c951d97d267d69671e7eb9858fa74"
+        "binarySha256": "6ac3255aa1b92fdaebb92768df3d682f925df4ddfa2b6dfba1689e86b4f32a83"
       },
       "poprysm": {
-        "archive": "poprysm-darwin-amd64-7.3.3.tar.gz",
-        "sha256": "8d9c9247898388b24a71acd3ef788757ebc41c51c4f73067e5226e5729311c66",
+        "archive": "poprysm-darwin-amd64-7.3.5.tar.gz",
+        "sha256": "3db07581b2de9a15ba854ea63fbf6f239858e72af8933d6e51e9fee4cb6af4f3",
         "member": "poprysm",
-        "binarySha256": "f5a3294b96f0a5943ba61e8e9a534a739ef017e2bc0393f27409fb1a43cf3f5d"
+        "binarySha256": "b45b199abdd80d24ef08b722e121797c1c98181f4d2b8162672df17c475ce994"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-darwin-amd64.tar.gz",
@@ -37,16 +37,16 @@
     },
     "aarch64-apple-darwin": {
       "gpop": {
-        "archive": "gpop-darwin-arm64-1.17.12.tar.gz",
-        "sha256": "50e556f991a0044b89103e3618b7bf76d8c6abb3efe963f70e06e9cf1e1732de",
+        "archive": "gpop-darwin-arm64-1.17.13.tar.gz",
+        "sha256": "57f9a9f33b57893667a2a50d790884efd6582e0b3018a647e858c50f76cf5cc0",
         "member": "gpop",
-        "binarySha256": "4590466f04a54789d067f1b3caa3935718603c4689a45a54df57bfd5b64e684a"
+        "binarySha256": "4060519ee5f9fcd1b279ffd06bbec60447a7e26b6660f5894859a24042ff9ab2"
       },
       "poprysm": {
-        "archive": "poprysm-darwin-arm64-7.3.3.tar.gz",
-        "sha256": "18d65084bd81db6c7dfcdfd9d4086d2c7c5aef725c46b9a50989a70a4aa61811",
+        "archive": "poprysm-darwin-arm64-7.3.5.tar.gz",
+        "sha256": "5c5b91d3d3892a2b02c587e9c953e5fa3aa50cb46fb27c78e31d441da78646ee",
         "member": "poprysm",
-        "binarySha256": "fbd117e82ac78ce05230efcf0d47f49d5430e238c29fc8d5a67d1899512f0258"
+        "binarySha256": "ef60ec9cd2e92d55261b7341d3a42c67ea40c527b928f807ac34b1cd50a62705"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-darwin-arm64.tar.gz",
@@ -57,16 +57,16 @@
     },
     "x86_64-unknown-linux-gnu": {
       "gpop": {
-        "archive": "gpop-linux-amd64-1.17.12.tar.gz",
-        "sha256": "1808b24573bd502ff3be7905b69b3fdf4411e882b0a126d874ea138114cb839f",
+        "archive": "gpop-linux-amd64-1.17.13.tar.gz",
+        "sha256": "8a2d4946d314ab46dbd7cf595dfe99a07d17c2d28e18f7bb5c0559ea5bff1f18",
         "member": "gpop",
-        "binarySha256": "a7a303d31ff18b789fbeac3536a934352203fd270cd30d423f06099e9d273e2c"
+        "binarySha256": "eaa8efd4c8d0b320d2ee8aedaaf3988c39b7bb61dc7b6afece8de34b45338e4c"
       },
       "poprysm": {
-        "archive": "poprysm-linux-amd64-7.3.3.tar.gz",
-        "sha256": "9c159ebbc14aa5b9dd0f148ef844abe20815b02ce165bc8283b08bf060b54b44",
+        "archive": "poprysm-linux-amd64-7.3.5.tar.gz",
+        "sha256": "468e4b0e52a47d80ce4ec42a6066591a44b38194c09fa63cb55ab5b541819c6c",
         "member": "poprysm",
-        "binarySha256": "0c011ea1fe384b6ae526ef373358e4ba76e5056ec098dd19356ffff26e7dfb60"
+        "binarySha256": "0f46577665e6d82133022efbdea069bda16b18d5aa33d26811d964f956c8b956"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-linux-amd64.tar.gz",
@@ -77,16 +77,16 @@
     },
     "aarch64-unknown-linux-gnu": {
       "gpop": {
-        "archive": "gpop-linux-arm64-1.17.12.tar.gz",
-        "sha256": "eb555e5de42cbd16b44411d6aeebaae1e7b6f9bec0db6275126eaf14568097d8",
+        "archive": "gpop-linux-arm64-1.17.13.tar.gz",
+        "sha256": "8898604a0c04ff97c191f62e88551b529f617509224e5df600b3cf66740c0391",
         "member": "gpop",
-        "binarySha256": "02beac7d8e6ad36bb0041d06739e919b0c9f4d308f0e69a28e55bd56b1616b49"
+        "binarySha256": "1aece0819903caecd88566a3274433fbb6059494b43842ce95226f0b33fcf6db"
       },
       "poprysm": {
-        "archive": "poprysm-linux-arm64-7.3.3.tar.gz",
-        "sha256": "57bcd97ceee5b2fae32c24384c3136d93534e1ff72788cc273b75d7cac8e9d51",
+        "archive": "poprysm-linux-arm64-7.3.5.tar.gz",
+        "sha256": "e541b5e31b3e760aa1a5ba2261ad7bc78bc4a4522dda6f454ae1aab8c6c2d25a",
         "member": "poprysm",
-        "binarySha256": "2ac04f95d3dfd2fe6888709b069a002e375bdeaf85369794f4bd70c176839ae8"
+        "binarySha256": "8ea52eb7e60edeea10316477772f4ab52487f964bcc4584421df3d96a5526999"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-linux-arm64.tar.gz",
@@ -97,16 +97,16 @@
     },
     "x86_64-pc-windows-msvc": {
       "gpop": {
-        "archive": "gpop-windows-amd64-1.17.12.zip",
-        "sha256": "79979bdce30ed7095dbfd98b24b663a8b02f7063f66741d6e7fe0e8d638fa45a",
+        "archive": "gpop-windows-amd64-1.17.13.zip",
+        "sha256": "ea3c3a36ee35619c55c2c06f19d6230894f8272e71abc9ed4cba4db7063dc02e",
         "member": "gpop.exe",
-        "binarySha256": "a058eeca8ac499dbe33cce81741783f8eb760ee557b56daa7cd856f65e025cb8"
+        "binarySha256": "34c995e38a6449a8d5c03e15ca39226d55c252e4f7f795795f46e8c6f2f2fbad"
       },
       "poprysm": {
-        "archive": "poprysm-windows-amd64-7.3.3.zip",
-        "sha256": "26f08e37966bb53010e1c77447dbe86300c799c8d683b7f1af8a6c77b9078fe6",
+        "archive": "poprysm-windows-amd64-7.3.5.zip",
+        "sha256": "5bc6d0e7ce26a93b5fa11ce80c4302ae0f44ac69d6d1dc5683c94003f3d4a65f",
         "member": "poprysm.exe",
-        "binarySha256": "029eceb498812e5cf6482fdf541dd44dc89371aeeaf70a281620d9b5d5a617f5"
+        "binarySha256": "c6f181f16dcce6e3706b1562c9067ec8dd07989a3d04b5bd2a0e6536f88910c3"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-windows-amd64.zip",

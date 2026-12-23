@@ -59,7 +59,7 @@ pub fn beacon(cmd: &mut Command, network: &NetworkProfile, dir: &Path, jwt: &Pat
     let p = &network.clients.beacon;
     #[cfg(windows)]
     let dir = {
-        // Poprysm v7.3.3 appends "/beaconchain.db" using Go's path.Join.
+        // Poprysm appends "/beaconchain.db" using Go's path.Join.
         // A slash is invalid in a verbatim Windows path. Resolve the relative
         // DB path in the existing beacon directory, including on UNC volumes.
         cmd.current_dir(dir);
