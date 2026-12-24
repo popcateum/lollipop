@@ -6,8 +6,8 @@ https://github.com/popcateum/go-popcateum/tree/v1.17.13
 https://github.com/popcateum/go-popcateum/archive/refs/tags/v1.17.13.tar.gz
 
 Poprysm (GPL-3.0)
-https://github.com/popcateum/poprysm/tree/v7.3.5
-https://github.com/popcateum/poprysm/archive/refs/tags/v7.3.5.tar.gz
+https://github.com/popcateum/poprysm/tree/v7.3.6
+https://github.com/popcateum/poprysm/archive/refs/tags/v7.3.6.tar.gz
 
 EthStaker Deposit CLI (CC0-1.0)
 https://github.com/ethstaker/ethstaker-deposit-cli/tree/v1.3.0
