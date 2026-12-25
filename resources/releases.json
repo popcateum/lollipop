@@ -7,7 +7,7 @@
     },
     "poprysm": {
       "repository": "popcateum/poprysm",
-      "tag": "v7.3.6"
+      "tag": "v7.3.7"
     },
     "ethstaker-deposit": {
       "repository": "ethstaker/ethstaker-deposit-cli",
@@ -23,10 +23,10 @@
         "binarySha256": "6ac3255aa1b92fdaebb92768df3d682f925df4ddfa2b6dfba1689e86b4f32a83"
       },
       "poprysm": {
-        "archive": "poprysm-darwin-amd64-7.3.6.tar.gz",
-        "sha256": "17b6cfb148533744e7137d2b4ad854db70d42f74885ac57e4c2f8283df8f9a77",
+        "archive": "poprysm-darwin-amd64-7.3.7.tar.gz",
+        "sha256": "a0ca7e1d4b662a7387a14ca20fec54d555783c58dab1938dbf6338f1d37ab225",
         "member": "poprysm",
-        "binarySha256": "26c681c1012a503a12b03e42e1fbf7754b7a0333398cd39fcc45b899c6fe5925"
+        "binarySha256": "06d43a594fa3ed6f26d8bc0510b780c20f555a0f2b4a006b02b8e14347702d4b"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-darwin-amd64.tar.gz",
@@ -43,10 +43,10 @@
         "binarySha256": "4060519ee5f9fcd1b279ffd06bbec60447a7e26b6660f5894859a24042ff9ab2"
       },
       "poprysm": {
-        "archive": "poprysm-darwin-arm64-7.3.6.tar.gz",
-        "sha256": "704f2d0a36137bd17f59c17ece1c4392cbb77afea0b8d7709834bf14c4e127ba",
+        "archive": "poprysm-darwin-arm64-7.3.7.tar.gz",
+        "sha256": "18ce49bda54eadb934c31386ff61320a7ef64572e264fcc6ac5a12343510588c",
         "member": "poprysm",
-        "binarySha256": "525d0e04940851cfe6644a3abeecfe42871d4e6330a60c3317e96606190dd629"
+        "binarySha256": "1733887c025dc32be65d041f38810965e0be1ae05e48b28b637796595979fcb9"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-darwin-arm64.tar.gz",
@@ -63,10 +63,10 @@
         "binarySha256": "eaa8efd4c8d0b320d2ee8aedaaf3988c39b7bb61dc7b6afece8de34b45338e4c"
       },
       "poprysm": {
-        "archive": "poprysm-linux-amd64-7.3.6.tar.gz",
-        "sha256": "5c2b461e149eb7844aa8e30ac052de0fc0a8ff795bdcbe3e6d354b28fa20094a",
+        "archive": "poprysm-linux-amd64-7.3.7.tar.gz",
+        "sha256": "c34fef8d2c951cd1e0725a26e9a96a68be2a64a0a46bb6ec3bac370cf68f7c6e",
         "member": "poprysm",
-        "binarySha256": "422efa1a0f8edb24bfef5ce31bf799d34eb3d33caf37f5df5f63b8d577ea81fa"
+        "binarySha256": "46636c963cf7cc32309ac132b30a7cc3a94676fae07ae614eeace0a6b259a9e5"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-linux-amd64.tar.gz",
@@ -83,10 +83,10 @@
         "binarySha256": "1aece0819903caecd88566a3274433fbb6059494b43842ce95226f0b33fcf6db"
       },
       "poprysm": {
-        "archive": "poprysm-linux-arm64-7.3.6.tar.gz",
-        "sha256": "01b41c9686136b4fb4a8cc2b9af92d53f823885dca919fea08f19467d6c24a8a",
+        "archive": "poprysm-linux-arm64-7.3.7.tar.gz",
+        "sha256": "171093eff0ca78cc85aafab2dfd3de186d2b2efd35c72dffa575a55b2f6fdb26",
         "member": "poprysm",
-        "binarySha256": "8f1796613f4dbccca7183973a7c1d91d68ff1fdd6156c823fa089a3e820e6a5d"
+        "binarySha256": "8ebb9dab1b6621d008cfc0945272ed2cb0982af0aaf70b1df2bfce65cd1a5448"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-linux-arm64.tar.gz",
@@ -103,10 +103,10 @@
         "binarySha256": "34c995e38a6449a8d5c03e15ca39226d55c252e4f7f795795f46e8c6f2f2fbad"
       },
       "poprysm": {
-        "archive": "poprysm-windows-amd64-7.3.6.zip",
-        "sha256": "f20cb0c656cca036d2754729e8696d039dd7f47f980c5bc2b99dd12a0311ce8e",
+        "archive": "poprysm-windows-amd64-7.3.7.zip",
+        "sha256": "e23f6d7499c85604acdc65187d2c72a282a18740308699b4a34a703613418acd",
         "member": "poprysm.exe",
-        "binarySha256": "ba328ddcf3775dacaf7abaedbe8bdef0a63b6bbdcb3ef68428ad020b538d4f3a"
+        "binarySha256": "c09ac4873510051f8b10da6bf38d1525f2c9d2e379935e578e68355060ad9a6c"
       },
       "ethstaker-deposit": {
         "archive": "ethstaker_deposit-cli-d8016bc-windows-amd64.zip",

@@ -3561,7 +3561,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lollipop-desktop"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -3596,7 +3596,7 @@ dependencies = [
 
 [[package]]
 name = "lollipop-key-tools"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "blst",
@@ -3615,7 +3615,7 @@ dependencies = [
 
 [[package]]
 name = "lollipop-node-manager"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
